@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202124">
+  <meta name="description" content="查看上市與上櫃的注意股、處置預警、處置起迄日與處置次數。">
+  <title>注意股與處置股｜Levi的台股天機閣</title>
+  <link rel="icon" type="image/webp" href="/levi-compass.webp">
+  <link rel="stylesheet" href="/dashboard.css">
+  <link rel="stylesheet" href="/market-alerts.css">
+  <script type="module" src="/market-alerts.js"></script>
+  <script type="module" src="/navigation.js"></script>
+  <meta name="levi-api-origin" content="https://levi-market.bronzybeech16.chatgpt.site">
+  <meta name="robots" content="noindex, nofollow">
+</head>
+<body>
+  <a class="skip" href="#market-alerts">前往注意股與處置股</a>
+  <header class="site-header">
+    <a href="/" class="brand" aria-label="Levi的台股天機閣，盤後總覽">
+      <img class="brand-mark" src="/levi-compass.webp" alt="" width="48" height="48" fetchpriority="high">
+      <span class="brand-name">Levi的台股<span>天機閣</span></span>
+    </a>
+    <nav class="navigation" aria-label="儀表板導覽">
+      <a href="/"><span class="icon grid-icon" aria-hidden="true"></span>盤後總覽</a>
+      <div class="nav-group" data-active>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="institution-menu">
+          <span class="icon table-icon" aria-hidden="true"></span>籌碼觀測站<span class="nav-chevron" aria-hidden="true"></span>
+        </button>
+        <div class="nav-menu" id="institution-menu" hidden>
+          <a href="/institutions">法人買賣超</a>
+          <a href="/active-etfs">主動式ETF專區</a>
+          <a href="/holdings">大戶籌碼</a>
+          <a href="/insiders">內部人持股</a>
+          <a href="/market-alerts" aria-current="page">注意股與處置股</a>
+        </div>
+      </div>
+      <a href="/conferences"><span class="icon calendar-icon" aria-hidden="true"></span>法說會專區</a>
+      <a href="/research"><span class="icon folder-icon" aria-hidden="true"></span>研究資料</a>
+    </nav>
+  </header>
+  <main class="workspace" id="market-alerts">
+    <header class="topbar">
+      <div class="topbar-label"><span class="topbar-dot" aria-hidden="true"></span>上市、上櫃｜證交所與櫃買中心公告</div>
+      <div class="toolbar">
+        <button class="refresh" id="alerts-refresh" type="button"><span class="icon refresh-icon" aria-hidden="true"></span>更新資料</button>
+      </div>
+    </header>
+    <div class="content">
+      <header class="page-intro">
+        <div><h1>注意股與處置股</h1><p>查詢個股還差哪些條件、何時可能公告處置，以及已公告的處置期間。</p></div>
+        <a class="table-toggle" href="#alerts-rules">查看判定規則</a>
+      </header>
+
+      <div class="alerts-tabs" role="group" aria-label="公告種類">
+        <button type="button" data-view="risk" aria-pressed="true"><span>處置預警</span><strong id="alerts-count-risk">—</strong></button>
+        <button type="button" data-view="disposal" aria-pressed="false"><span>公告處置</span><strong id="alerts-count-disposal">—</strong></button>
+        <button type="button" data-view="notice" aria-pressed="false"><span>注意股</span><strong id="alerts-count-notice">—</strong></button>
+      </div>
+
+      <section class="panel alerts-board" aria-labelledby="alerts-title">
+        <div class="panel-header alerts-board-header">
+          <div><h2 id="alerts-title">處置預警</h2><p id="alerts-basis">正在讀取公告日期</p></div>
+          <div class="alerts-controls">
+            <div class="segmented" role="group" aria-label="篩選市場">
+              <button type="button" data-market="all" aria-pressed="true">全部</button>
+              <button type="button" data-market="listed" aria-pressed="false">上市</button>
+              <button type="button" data-market="otc" aria-pressed="false">上櫃</button>
+            </div>
+            <label for="alerts-search" class="alerts-search"><span>個股查詢</span><input id="alerts-search" type="search" placeholder="代號或名稱" autocomplete="off"></label>
+          </div>
+        </div>
+        <div id="alerts-timing" class="alerts-timing">
+          <div><strong>再 1 個營業日</strong><span>若再達指定注意條件，可能在當天公告處置。</span></div>
+          <div><strong>最快第 2 個營業日</strong><span>一般處置可自次一營業日開始，日期以正式公告為準。</span></div>
+        </div>
+        <div id="alerts-options" class="alerts-options" hidden>
+          <label id="alerts-history-label"><input id="alerts-history" type="checkbox">顯示近 30 天已結束的處置</label>
+          <label id="alerts-period-label" hidden><span>注意公告日</span><select id="alerts-period"><option value="latest">各市場最新公告日</option><option value="all">近 8 個日曆日</option></select></label>
+          <label id="alerts-near-label" hidden><input id="alerts-near-disposal" type="checkbox">只看再 1 個營業日可能公告處置</label>
+        </div>
+        <p id="alerts-outlook-note" class="alerts-outlook-note" hidden>展開個股的「股價與成交量試算」，可看下一營業日的參考價位與張數。處置試算從各市場最近一個注意公告日起算，實際公告以證交所與櫃買中心為準。</p>
+        <p id="alerts-status" class="alerts-status" role="status">正在向官方來源讀取資料…</p>
+        <div id="alerts-scroll" class="table-scroll" tabindex="0" role="region" aria-labelledby="alerts-title" hidden>
+          <table id="alerts-table" class="alerts-table" role="table"><thead id="alerts-head" role="rowgroup"></thead><tbody id="alerts-body" role="rowgroup"></tbody></table>
+        </div>
+      </section>
+
+      <section class="panel alerts-rules" id="alerts-rules" aria-labelledby="alerts-rules-title">
+        <div class="panel-header"><div><h2 id="alerts-rules-title">注意與處置怎麼判定</h2><p>適用上市與上櫃股票。處置期間與撮合、預收款券方式以個股公告為準。</p></div></div>
+        <div class="alerts-rule-content">
+          <div>
+            <h3>公告處置 · 第 6 條第 1 項</h3>
+            <dl class="alerts-thresholds">
+              <div id="alerts-disposal-clause-1"><dt>第 1 款</dt><dd>連續 3 個營業日因<a href="#alerts-clause-1">第 4 條第 1 項第 1 款</a>被公告注意。</dd></div>
+              <div id="alerts-disposal-clause-2"><dt>第 2 款</dt><dd>因第 4 條第 1 項第 1 至第 8 款之一被公告注意，符合下列任一情形：
+                <ul><li>連續 5 個營業日</li><li>近 10 個營業日內有 6 日</li><li>近 30 個營業日內有 12 日</li></ul>
+              </dd></div>
+            </dl>
+          </div>
+          <div class="alerts-rule-notes">
+            <h3>處置期間與措施 · 第 6 條第 2 至第 5 項</h3>
+            <p><strong>第 2 項｜第一次處置</strong>　近 30 個營業日內第一次依第 1 項公告處置。通常自次一營業日起 5 個營業日，一般股票約每 2 分鐘撮合。單筆達 10 或當日累計達 30 交易單位時，適用預收款券措施。</p>
+            <p><strong>第 3 項｜第二次（含以上）</strong>　近 30 個營業日內再次依第 1 項公告處置。通常自次一營業日起 5 個營業日，一般股票約每 2 分鐘撮合，預收款券通常適用所有委託。</p>
+            <p id="alerts-disposal-day-trading"><strong>第 4 項｜當沖延長</strong>　因連續 3 日或連續 5 日被公告注意而處置，且這段期間曾因<a href="#alerts-clause-13">第 4 條第 1 項第 13 款</a>被公告注意，處置期為 7 個營業日。</p>
+            <p id="alerts-disposal-review"><strong>第 5 項｜個案審議</strong>　涉及第 4 條第 1 項第 6 款或第 9 至第 13 款的特定異常情形，以及可能影響交割或給付結算安全等個案，可經監視業務督導會報決議採取處置措施。</p>
+          </div>
+        </div>
+        <section class="alerts-clause-guide" aria-labelledby="alerts-clause-title">
+          <h3 id="alerts-clause-title">注意公告 · 第 4 條第 1 項各款</h3>
+          <p>上市以收盤價為基準，上櫃以最後成交價為基準。各款的數值門檻、比較期間與除外條件以<a href="https://twse-regulation.twse.com.tw/TW/law/DAT0201.aspx?FLCODE=FL007226">證交所數值標準</a>與<a href="https://www.selaw.com.tw/Chinese/RegulatoryInformationResult/Article?sysNumber=LW10819047">櫃買中心數值標準</a>為準。</p>
+          <dl class="alerts-clause-list">
+            <div id="alerts-clause-1"><dt>第 1 款｜累計漲跌幅</dt><dd>近期累計漲跌百分比異常。</dd></div>
+            <div id="alerts-clause-2"><dt>第 2 款｜起迄漲跌幅</dt><dd>近期起、迄兩個營業日的價格漲跌百分比異常。</dd></div>
+            <div id="alerts-clause-3"><dt>第 3 款｜漲跌幅與爆量</dt><dd>近期累計漲跌幅異常，且當日成交量較近期日均量異常放大。</dd></div>
+            <div id="alerts-clause-4"><dt>第 4 款｜漲跌幅與週轉率</dt><dd>近期累計漲跌幅異常，且當日週轉率過高。</dd></div>
+            <div id="alerts-clause-5"><dt>第 5 款｜漲跌幅與券商集中度</dt><dd>近期累計漲跌幅異常，且券商當日受託買進或賣出量占總成交量的比率過高。</dd></div>
+            <div id="alerts-clause-6"><dt>第 6 款｜估值、週轉率與集中度</dt><dd>本益比、股價淨值比與當日週轉率達異常標準，且股價淨值比高於同產業，或單一券商、投資人的當日買賣金額占比過高。</dd></div>
+            <div id="alerts-clause-7"><dt>第 7 款｜漲跌幅與券資比</dt><dd>近期累計漲跌幅異常，且券資比明顯放大。</dd></div>
+            <div id="alerts-clause-8"><dt>第 8 款｜臺灣存託憑證溢折價</dt><dd>臺灣存託憑證相對其海外原股的溢價或折價幅度異常。</dd></div>
+            <div id="alerts-clause-9"><dt>第 9 款｜成交量放大</dt><dd>當日成交量及最近數日的日均量，相較近期日均量明顯放大。</dd></div>
+            <div id="alerts-clause-10"><dt>第 10 款｜累計週轉率</dt><dd>近期累計週轉率明顯過高。</dd></div>
+            <div id="alerts-clause-11"><dt>第 11 款｜起迄價差</dt><dd>近期起、迄兩個營業日的價格差額異常。</dd></div>
+            <div id="alerts-clause-12"><dt>第 12 款｜借券賣出比率</dt><dd>近期借券賣出成交量占總成交量的比率明顯過高。</dd></div>
+            <div id="alerts-clause-13"><dt>第 13 款｜當沖比率</dt><dd>前一營業日與截至該日近 6 個營業日的當沖成交量占比皆須超過 60%。前一營業日的週轉率須超過 5%。成交額門檻為上市超過 5 億元、上櫃超過 2 億元。當沖量門檻為上市超過 5,000 交易單位、上櫃超過 2,000 交易單位。近期曾被列注意時，另有歷史當沖量比較的除外規定。第 13 款可涉及當沖延長或個案審議。</dd></div>
+            <div id="alerts-clause-14"><dt>第 14 款｜其他交易異常</dt><dd>其他交易異常情形，經監視業務督導會報決議公告。</dd></div>
+          </dl>
+        </section>
+      </section>
+
+      <footer class="sources">
+        <h2>官方來源</h2>
+        <ul class="source-list">
+          <li><a href="https://www.twse.com.tw/announcement/notetrans?response=html">證交所｜處置預警</a></li>
+          <li><a href="https://www.tpex.org.tw/zh-tw/announce/market/warning.html">櫃買中心｜處置預警</a></li>
+          <li><a href="https://www.twse.com.tw/zh/announcement/notice.html">證交所｜注意公告</a></li>
+          <li><a href="https://www.tpex.org.tw/zh-tw/announce/market/attention.html">櫃買中心｜注意公告</a></li>
+          <li><a href="https://www.twse.com.tw/zh/announcement/punish.html">證交所｜處置公告</a></li>
+          <li><a href="https://www.tpex.org.tw/zh-tw/announce/market/disposal.html">櫃買中心｜處置公告</a></li>
+          <li><a href="https://twse-regulation.twse.com.tw/TW/law/DOC01.aspx?FLCODE=FL007225&amp;FLNO=4">證交所｜注意作業要點第 4 條</a></li>
+          <li><a href="https://twse-regulation.twse.com.tw/TW/law/DOC01.aspx?FLCODE=FL007225&amp;FLNO=6">證交所｜處置作業要點第 6 條</a></li>
+          <li><a href="https://www.selaw.com.tw/Chinese/RegulatoryInformationResult/Article?sysNumber=LW10814118">櫃買中心｜注意與處置作業要點</a></li>
+          <li><a href="https://twse-regulation.twse.com.tw/TW/law/DAT0201.aspx?FLCODE=FL007226">證交所｜注意數值與除外情形</a></li>
+          <li><a href="https://www.selaw.com.tw/Chinese/RegulatoryInformationResult/Article?sysNumber=LW10819047">櫃買中心｜注意數值與除外情形</a></li>
+        </ul>
+        <p>股票清單採上市、上櫃四位數及特別股代號。預警以各市場公告基準日起算；遇休市、停止買賣或全日暫停時，日期依官方公告順延或調整。</p>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>

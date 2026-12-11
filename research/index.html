@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202124">
+  <meta name="description" content="查閱近半年國內、外資與歷史研究報告。">
+  <title>研究資料｜Levi的台股天機閣</title>
+  <link rel="icon" type="image/webp" href="/levi-compass.webp">
+  <script type="module" src="/research.js"></script>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script type="module" src="/navigation.js"></script>
+  <meta name="levi-api-origin" content="https://levi-market.bronzybeech16.chatgpt.site">
+  <meta name="robots" content="noindex, nofollow">
+</head>
+<body>
+  <a class="skip" href="#research">前往研究資料</a>
+  <header class="site-header">
+    <a href="/" class="brand" aria-label="Levi的台股天機閣，盤後總覽">
+      <img class="brand-mark" src="/levi-compass.webp" alt="" width="48" height="48">
+      <span class="brand-name">Levi的台股<span>天機閣</span></span>
+    </a>
+    <nav class="navigation" aria-label="儀表板導覽">
+      <a href="/"><span class="icon grid-icon" aria-hidden="true"></span>盤後總覽</a>
+      <div class="nav-group">
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="institution-menu">
+          <span class="icon table-icon" aria-hidden="true"></span>籌碼觀測站<span class="nav-chevron" aria-hidden="true"></span>
+        </button>
+        <div class="nav-menu" id="institution-menu" hidden>
+          <a href="/institutions">法人買賣超</a>
+          <a href="/active-etfs">主動式ETF專區</a>
+          <a href="/holdings">大戶籌碼</a>
+          <a href="/insiders">內部人持股</a>
+          <a href="/market-alerts">注意股與處置股</a>
+        </div>
+      </div>
+      <a href="/conferences"><span class="icon calendar-icon" aria-hidden="true"></span>法說會專區</a>
+      <a href="/research" aria-current="page"><span class="icon folder-icon" aria-hidden="true"></span>研究資料</a>
+    </nav>
+  </header>
+  <main class="workspace" id="research">
+    <header class="topbar">
+      <div class="topbar-label research-schedule"><span class="topbar-dot" aria-hidden="true"></span>近半年資料，每小時檢查更新</div>
+      <div class="toolbar">
+        <button class="refresh" id="research-refresh" type="button"><span class="icon refresh-icon" aria-hidden="true"></span><span>更新資料</span></button>
+      </div>
+    </header>
+    <div class="content">
+      <header class="page-intro">
+        <div>
+          <h1>研究資料</h1>
+        </div>
+      </header>
+      <p class="research-status" id="research-sync-status" role="status" hidden></p>
+      <div class="segmented" role="group" aria-label="報告分類">
+        <button type="button" data-group="domestic" aria-pressed="true">今日國內</button>
+        <button type="button" data-group="foreign" aria-pressed="false">今日外資</button>
+        <button type="button" data-group="industry" aria-pressed="false">產業報告</button>
+        <button type="button" data-group="history" aria-pressed="false">歷史研究報告</button>
+      </div>
+      <form class="research-search" id="research-search" role="search" aria-label="搜尋近半年研究報告">
+        <label for="research-query">搜尋個股</label>
+        <input id="research-query" type="search" maxlength="60" placeholder="輸入股票代號或公司名稱" autocomplete="off" enterkeyhint="search">
+        <button class="refresh" type="submit">搜尋</button>
+        <button class="table-toggle" id="research-clear" type="button" hidden>清除</button>
+      </form>
+      <section class="panel research-comparison" id="research-comparison" aria-labelledby="research-comparison-title" hidden>
+        <header class="research-comparison-heading">
+          <div>
+            <h2 id="research-comparison-title" tabindex="-1">券商比較</h2>
+            <p id="research-comparison-scope"></p>
+          </div>
+          <div class="research-median">
+            <span>目標價中位數</span>
+            <strong id="research-comparison-median">—</strong>
+            <small id="research-comparison-count"></small>
+          </div>
+        </header>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="各券商最新報告">
+          <table class="research-comparison-table" role="table">
+            <thead><tr><th scope="col">券商／報告日期</th><th scope="col">評等</th><th scope="col">目標價</th><th scope="col">參考股價</th><th scope="col">潛在漲跌幅</th><th scope="col">預估 EPS</th><th scope="col">本益比</th></tr></thead>
+            <tbody id="research-comparison-rows"></tbody>
+          </table>
+        </div>
+        <p class="research-comparison-note">各券商採近半年最新報告。中位數只計新台幣目標價。報告未明載估值倍數時，以目標價除以同幣別的正數預估 EPS。</p>
+        <details class="research-report-history" id="research-report-history" hidden>
+          <summary id="research-report-history-title">所有報告</summary>
+          <div id="research-comparison-mount"></div>
+        </details>
+      </section>
+      <div id="research-list-mount">
+        <div id="research-results">
+          <p class="research-status" id="research-status" role="status"></p>
+          <ul class="panel report-list" id="report-list"></ul>
+          <button class="table-toggle" id="report-more" type="button" hidden>顯示更多</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

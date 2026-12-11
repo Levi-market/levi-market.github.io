@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202124">
+  <meta name="description" content="查詢上市及上櫃外資、投信買賣超與融資增減排名，可選擇是否納入 ETF。">
+  <title>法人買賣超｜Levi的台股天機閣</title>
+  <link rel="icon" type="image/webp" href="/levi-compass.webp">
+  <link rel="stylesheet" href="/dashboard.css">
+  <link rel="stylesheet" href="/institutions.css">
+  <script type="module" src="/institutions.js"></script>
+  <script type="module" src="/navigation.js"></script>
+  <meta name="levi-api-origin" content="https://levi-market.bronzybeech16.chatgpt.site">
+  <meta name="robots" content="noindex, nofollow">
+</head>
+<body>
+  <a class="skip" href="#institutions">前往法人買賣超</a>
+  <header class="site-header">
+    <a href="/" class="brand" aria-label="Levi的台股天機閣，盤後總覽">
+      <img class="brand-mark" src="/levi-compass.webp" alt="" width="48" height="48">
+      <span class="brand-name">Levi的台股<span>天機閣</span></span>
+    </a>
+    <nav class="navigation" aria-label="儀表板導覽">
+      <a href="/"><span class="icon grid-icon" aria-hidden="true"></span>盤後總覽</a>
+      <div class="nav-group" data-active>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="institution-menu">
+          <span class="icon table-icon" aria-hidden="true"></span>籌碼觀測站<span class="nav-chevron" aria-hidden="true"></span>
+        </button>
+        <div class="nav-menu" id="institution-menu" hidden>
+          <a href="/institutions" aria-current="page">法人買賣超</a>
+          <a href="/active-etfs">主動式ETF專區</a>
+          <a href="/holdings">大戶籌碼</a>
+          <a href="/insiders">內部人持股</a>
+          <a href="/market-alerts">注意股與處置股</a>
+        </div>
+      </div>
+      <a href="/conferences"><span class="icon calendar-icon" aria-hidden="true"></span>法說會專區</a>
+      <a href="/research"><span class="icon folder-icon" aria-hidden="true"></span>研究資料</a>
+    </nav>
+  </header>
+
+  <main class="workspace" id="institutions">
+    <header class="topbar schedule-topbar">
+      <div class="topbar-label"><span class="topbar-dot" aria-hidden="true"></span>平日 15:00、17:00、21:30 更新</div>
+      <div class="toolbar">
+        <span class="last-checked" id="rank-checked" aria-live="polite"></span>
+        <button id="rank-refresh" class="refresh" type="button"><span class="icon refresh-icon" aria-hidden="true"></span>更新資料</button>
+      </div>
+    </header>
+    <div class="content institutions-content">
+      <header class="page-intro">
+        <div>
+          <h1>法人買賣超</h1>
+          <p>查看外資、投信買賣超，以及融資餘額增減排行。</p>
+        </div>
+      </header>
+
+      <section class="panel rank-controls" aria-label="排行榜篩選">
+        <div class="segmented" role="group" aria-label="市場">
+          <button type="button" data-market="all" aria-pressed="true">全市場</button>
+          <button type="button" data-market="listed" aria-pressed="false">上市</button>
+          <button type="button" data-market="otc" aria-pressed="false">上櫃</button>
+        </div>
+        <div class="segmented" role="group" aria-label="排行類別">
+          <button type="button" data-category="foreign" aria-pressed="true">外資</button>
+          <button type="button" data-category="trust" aria-pressed="false">投信</button>
+          <button type="button" data-category="margin" aria-pressed="false">融資增加</button>
+          <button type="button" data-category="margin-decrease" aria-pressed="false">融資減少</button>
+        </div>
+        <div id="rank-unit" class="segmented" role="group" aria-label="排行指標">
+          <button type="button" data-unit="amount" aria-pressed="true">估算金額</button>
+          <button type="button" data-unit="lots" aria-pressed="false">張數</button>
+        </div>
+        <div class="segmented" role="group" aria-label="交易日範圍">
+          <button type="button" data-days="1" aria-pressed="true">當日</button>
+          <button type="button" data-days="5" aria-pressed="false">5 日</button>
+          <button type="button" data-days="10" aria-pressed="false">10 日</button>
+          <button type="button" data-days="20" aria-pressed="false">20 日</button>
+        </div>
+        <button type="button" class="rank-etf" id="rank-etf" aria-label="包含 ETF" aria-pressed="true"><span aria-hidden="true">含 ETF</span></button>
+      </section>
+      <noscript><p>請啟用 JavaScript 以查看排行。</p></noscript>
+      <p id="rank-status" class="rank-status" role="status" hidden></p>
+
+      <section class="rank-section" aria-labelledby="rank-heading">
+        <div class="rank-heading">
+          <div><h2 id="rank-heading">全市場外資買賣超</h2><p id="rank-note"></p></div>
+          <div class="market-date"><span class="icon calendar-icon" aria-hidden="true"></span><div><span id="rank-date-label">排行交易日</span><strong id="rank-date">—</strong></div></div>
+        </div>
+        <div id="rank-tables" class="rank-tables"></div>
+      </section>
+
+      <footer id="sources" class="sources">
+        <h2>資料來源</h2>
+        <ul class="source-list">
+          <li><a href="https://www.twse.com.tw/zh/trading/foreign/t86.html">證交所｜三大法人買賣超日報</a></li>
+          <li><a href="https://www.tpex.org.tw/zh-tw/mainboard/trading/major-institutional/detail/day.html">櫃買中心｜三大法人買賣明細</a></li>
+          <li><a href="https://www.tpex.org.tw/zh-tw/mainboard/trading/major-institutional/domestic-inst/day.html">櫃買中心｜投信買賣超彙總表</a></li>
+          <li><a href="https://www.twse.com.tw/zh/trading/margin/mi-margn.html">證交所｜融資融券餘額</a></li>
+          <li><a href="https://www.tpex.org.tw/zh-tw/mainboard/trading/margin-trading/transactions.html">櫃買中心｜融資融券餘額</a></li>
+        </ul>
+        <p>全市場排行只累計上市、上櫃都有報告的交易日。多日排行加總期間內每日淨買賣股數或融資餘額增減。收盤價與漲跌幅採區間最後一個交易日的官方行情。</p>
+        <p>外資以外陸資、不含外資自營商計算。估算金額逐日以淨買賣股數 × 當日收盤價計算，再加總。有買賣但缺收盤價的標的不列入金額排行。法人張數以 1,000 股或受益權單位換算。融資部位估算為累計增加張數 × 1,000 × 期末收盤價。實際借款金額取決於成交價與融資成數。</p>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,68 @@
+.holdings-content { padding-top:32px; }
+.holdings-content .page-intro { margin-bottom:20px; }
+.holdings-controls { display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:14px 22px; padding:14px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+#stock-search { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 8px; flex:1 1 240px; max-width:430px; }
+#stock-search label { grid-column:1 / -1; color:var(--secondary); font-weight:700; font-size:.85rem; }
+#stock-query { width:100%; min-width:0; font:inherit; padding:8px 10px; border:1px solid #d6cec0; border-radius:8px; color:var(--ink); background:#fcfbf3; }
+#stock-query:focus-visible { outline:2px solid var(--forest); outline-offset:2px; }
+.holdings-filter { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.holdings-etf { min-width:5.6rem; }
+.holdings-etf[aria-pressed="true"] { color:#5e4107; border-color:#e5cb84; background:var(--gold-tint); }
+.holdings-status { margin:10px 0 0; color:var(--secondary); font-size:.9rem; }
+.holding-screen { margin-top:26px; scroll-margin-top:18px; }
+.holding-divergence { overflow:hidden; }
+.holding-divergence-rule { padding:12px 14px 0; color:var(--secondary); font-size:.875rem; }
+.holding-divergence-controls { display:flex; align-items:center; flex-wrap:wrap; gap:8px 10px; padding:10px 14px; font-size:.875rem; }
+.holding-divergence-controls label { font-weight:700; }
+.holding-select { position:relative; }
+.holding-select select { appearance:none; border:1px solid var(--line); border-radius:8px; padding:7px 26px 7px 8px; color:var(--ink); background:var(--surface); font:inherit; }
+.holding-select::after { content:''; position:absolute; top:12px; inset-inline-end:10px; width:6px; height:6px; transform:rotate(45deg); border:solid var(--ink); border-width:0 1.5px 1.5px 0; pointer-events:none; }
+.holding-divergence-etf { display:inline-flex; align-items:center; gap:5px; }
+#divergence-mode button[aria-pressed="true"] { color:#5e4107; border-color:#e5cb84; background:var(--gold-tint); }
+.holding-divergence-groups { margin-top:10px; }
+.holding-divergence-list { list-style:none; margin:0; padding:0; }
+.holding-divergence-item { padding:9px 10px 11px; border-top:1px solid var(--line); }
+.holding-divergence-item:nth-child(even) { background:#f8f6ee; }
+.holding-divergence-item .holding-stock-button { font-weight:700; }
+.holding-divergence-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 10px; margin:5px 0 0; font-size:.875rem; }
+.holding-divergence-metrics dt { color:var(--secondary); }
+.holding-divergence-metrics dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; }
+.holding-divergence-ratios { grid-column:1 / -1; }
+.holding-volume-badge { display:inline-block; margin-inline-start:5px; padding:0 5px; border:1px solid #e5cb84; border-radius:4px; background:var(--gold-tint); color:#5e4107; font-size:.8125rem; font-weight:700; }
+.holding-heading { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:3px 10px; margin-bottom:10px; }
+.holding-heading h2 { font-family:var(--display); font-size:1.2rem; margin:0; }
+.holding-heading p { margin:0; color:var(--muted); font-size:.85rem; }
+.holding-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; align-items:start; }
+.holding-group { min-width:0; overflow:hidden; }
+.holding-group h3 { display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:11px 10px; margin:0; font-size:.94rem; }
+.holding-group h3 span { color:var(--muted); font-size:.76rem; font-weight:500; }
+.holding-table { min-width:0; width:100%; font-size:.84rem; font-variant-numeric:tabular-nums; }
+.holding-table th,.holding-table td { padding:7px 8px; }
+.holding-table tbody th { font-size:inherit; }
+.holding-table th:first-child,.holding-table td:first-child { position:static; text-align:left; }
+.holding-table th:last-child,.holding-table td:last-child { padding-right:9px; }
+.holding-stock-button { display:inline-flex; align-items:baseline; flex-wrap:wrap; gap:2px 5px; padding:0; border:0; background:transparent; color:var(--forest); font:inherit; text-align:left; }
+.holding-stock-button:hover { text-decoration:underline; }
+.holding-stock-button small { color:var(--muted); font-size:.78rem; }
+.holding-empty { margin:0; padding:12px 10px; border-top:1px solid var(--line); color:var(--muted); font-size:.85rem; }
+.holding-more { margin:7px 9px 9px; }
+.holding-overlap { padding:10px 12px; margin-top:10px; border:1px solid #d5dfcb; border-radius:9px; background:var(--green-tint); display:flex; align-items:baseline; gap:6px 13px; flex-wrap:wrap; font-size:.84rem; }
+.holding-overlap h3 { margin:0; font-size:.9rem; }
+.holding-overlap ul { list-style:none; padding:0; margin:0; display:flex; flex-wrap:wrap; gap:4px 15px; }
+.holding-overlap li { display:flex; gap:6px; }
+.holding-stock { margin-top:15px; scroll-margin-top:12px; overflow:hidden; }
+.holding-ratios { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; padding:0 14px 12px; }
+.holding-ratios div { padding:9px; border:1px solid var(--line); border-radius:8px; background:#fcfaf1; }
+.holding-ratios span { display:block; font-size:.8rem; color:var(--muted); }
+.holding-ratios strong { display:block; margin:2px 0; font-size:1.2rem; font-variant-numeric:tabular-nums; }
+.holding-stock [data-change="up"] { --change-ink:var(--up); --change-bg:#fff0f2; --change-line:#eeb4c0; }
+.holding-stock [data-change="down"] { --change-ink:var(--down); --change-bg:#e8f6f0; --change-line:#a5d5c4; }
+.holding-ratios div[data-change] { border-color:var(--change-line); background:var(--change-bg); }
+.holding-ratios div[data-change] :is(strong,.holding-ratio-delta) { color:var(--change-ink); }
+.holding-ratios div[data-change] .holding-ratio-delta { font-weight:700; }
+.holding-ratio-badge { display:inline-block; padding:2px 5px; border-radius:5px; background:var(--change-bg); color:var(--change-ink); font-weight:700; white-space:nowrap; }
+.holding-stock table { min-width:430px; }
+@media (min-width:1320px) { .holding-groups:not(.holding-divergence-groups) { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media (max-width:620px) { .holding-ratios { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:520px) { .holding-groups { grid-template-columns:1fr; } }
+@media (max-width:680px) { .holding-divergence-groups { grid-template-columns:1fr; } }

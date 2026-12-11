@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202124">
+  <meta name="description" content="查詢台股上市、上櫃公司的內部人持股、設質與事前轉讓申報。">
+  <title>內部人持股｜Levi的台股天機閣</title>
+  <link rel="icon" type="image/webp" href="/levi-compass.webp">
+  <link rel="stylesheet" href="/dashboard.css">
+  <link rel="stylesheet" href="/insiders.css">
+  <script type="module" src="/insiders.js"></script>
+  <script type="module" src="/navigation.js"></script>
+  <meta name="levi-api-origin" content="https://levi-market.bronzybeech16.chatgpt.site">
+  <meta name="robots" content="noindex, nofollow">
+</head>
+<body>
+  <a class="skip" href="#insiders">前往內部人持股</a>
+  <header class="site-header">
+    <a href="/" class="brand" aria-label="Levi的台股天機閣，盤後總覽">
+      <img class="brand-mark" src="/levi-compass.webp" alt="" width="48" height="48">
+      <span class="brand-name">Levi的台股<span>天機閣</span></span>
+    </a>
+    <nav class="navigation" aria-label="儀表板導覽">
+      <a href="/"><span class="icon grid-icon" aria-hidden="true"></span>盤後總覽</a>
+      <div class="nav-group" data-active>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="institution-menu">
+          <span class="icon table-icon" aria-hidden="true"></span>籌碼觀測站<span class="nav-chevron" aria-hidden="true"></span>
+        </button>
+        <div class="nav-menu" id="institution-menu" hidden>
+          <a href="/institutions">法人買賣超</a>
+          <a href="/active-etfs">主動式ETF專區</a>
+          <a href="/holdings">大戶籌碼</a>
+          <a href="/insiders" aria-current="page">內部人持股</a>
+          <a href="/market-alerts">注意股與處置股</a>
+        </div>
+      </div>
+      <a href="/conferences"><span class="icon calendar-icon" aria-hidden="true"></span>法說會專區</a>
+      <a href="/research"><span class="icon folder-icon" aria-hidden="true"></span>研究資料</a>
+    </nav>
+  </header>
+
+  <main class="workspace" id="insiders">
+    <header class="topbar">
+      <div class="topbar-label">持股按月申報・轉讓依官方日報</div>
+      <div class="toolbar">
+        <button class="refresh" type="button" id="insiders-refresh"><span class="icon refresh-icon" aria-hidden="true"></span>重新載入</button>
+      </div>
+    </header>
+
+    <div class="content insiders-content">
+      <header class="page-intro">
+        <div>
+          <h1>內部人持股</h1>
+          <p>追蹤大股東、董監事與經理人的市場賣出申報，對照轉讓方式與股價位置。</p>
+        </div>
+      </header>
+
+      <form id="insiders-search" class="panel insiders-search" role="search">
+        <label for="insiders-query">公司代號或名稱</label>
+        <div>
+          <input id="insiders-query" list="insiders-options" placeholder="例如 2330 或台積電" autocomplete="off" required>
+          <datalist id="insiders-options"></datalist>
+          <button type="submit" class="refresh">查詢</button>
+          <button type="button" id="insiders-reset" class="insiders-reset" hidden>回到全市場</button>
+        </div>
+      </form>
+      <p id="insiders-status" role="status"></p>
+      <div id="insiders-matches" class="insiders-matches" aria-label="符合的公司" hidden></div>
+      <noscript><p>請啟用 JavaScript 以查詢內部人申報。</p></noscript>
+
+      <section class="panel insiders-section" id="insiders-observation" aria-labelledby="insiders-activity-title" hidden>
+        <header class="insiders-heading">
+          <div><h2 id="insiders-activity-title" tabindex="-1"></h2><p>事後申報只列當月買賣股數。股價欄使用當月收盤區間供對照。</p></div>
+          <label for="insiders-activity-month">事後申報月份 <select id="insiders-activity-month"></select></label>
+        </header>
+        <section class="insiders-trend" aria-labelledby="insiders-trend-title">
+          <div class="insiders-trend-heading">
+            <h3 id="insiders-trend-title">近月市場買賣</h3>
+            <p id="insiders-trend-status" role="status"></p>
+          </div>
+          <div id="insiders-trend"></div>
+        </section>
+        <div id="insiders-activity-summary" class="insiders-signals"></div>
+        <p class="insiders-empty" id="insiders-activity-status" role="status"></p>
+        <div id="insiders-activity-scroll" class="table-scroll" tabindex="0" role="region" aria-label="內部人市場買賣" hidden>
+          <table>
+            <thead><tr><th scope="col">姓名／身分</th><th scope="col">持股種類</th><th scope="col">市場買進（股）</th><th scope="col">市場賣出（股）</th><th scope="col">賣出占上月持股</th><th scope="col">持股較上月（股）</th></tr></thead>
+            <tbody id="insiders-activity"></tbody>
+          </table>
+        </div>
+        <p class="insiders-source"><a href="https://mops.twse.com.tw/mops/#/web/query6_1">公開資訊觀測站｜查閱事後申報原表</a></p>
+      </section>
+
+      <section class="panel insiders-section" id="insiders-watch" aria-labelledby="insiders-watch-title">
+        <header class="insiders-heading">
+          <div>
+            <h2 id="insiders-watch-title">高檔市場賣出觀察</h2>
+            <p>從本站收錄的近 30 天事前申報中，列出日報當日收盤距近 60 個交易日收盤高點 5% 以內的市場賣出計畫。</p>
+            <p>預定股數以截至日報當天的近 20 個交易日平均成交量換算。</p>
+          </div>
+        </header>
+        <p class="insiders-overview-coverage" id="insiders-watch-status" role="status">正在讀取事前申報…</p>
+        <div class="table-scroll" id="insiders-watch-scroll" tabindex="0" role="region" aria-label="高檔市場賣出申報" hidden>
+          <table class="insiders-watch-table" role="table">
+            <thead><tr><th scope="col">日報日期</th><th scope="col">公司</th><th scope="col">申報人／方式</th><th scope="col">日報日收盤</th><th scope="col">預定股數</th><th scope="col">相當於幾日均量</th></tr></thead>
+            <tbody id="insiders-watch-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel insiders-section" id="insiders-transfer-section" aria-labelledby="insiders-transfer-title">
+        <header class="insiders-heading">
+          <div>
+            <h2 id="insiders-transfer-title">近期事前轉讓申報</h2>
+            <p id="insiders-transfer-note">事前申報列的是預定方式和股數。可篩選擬在市場賣出的申報。</p>
+          </div>
+          <div class="insiders-filters">
+            <label id="insiders-market-filter" for="insiders-market">市場
+              <select id="insiders-market"><option value="all">全市場</option><option value="listed">上市</option><option value="otc">上櫃</option></select>
+            </label>
+            <label for="insiders-transfer-type">方式
+              <select id="insiders-transfer-type"><option value="all">全部方式</option><option value="market">市場賣出</option><option value="other">其他方式</option></select>
+            </label>
+          </div>
+        </header>
+        <div id="insiders-transfer-summary" class="insiders-signals"></div>
+        <p id="insiders-no-events" class="insiders-empty" hidden>目前收錄的日報沒有符合的事前轉讓申報。</p>
+        <div class="table-scroll" id="insiders-events-scroll" tabindex="0" role="region" aria-label="事前轉讓申報">
+          <table class="insiders-transfer-table" role="table">
+            <thead><tr><th scope="col">日報日期</th><th scope="col">公司</th><th scope="col">申報人</th><th scope="col">轉讓方式／期間</th><th scope="col">預定股數</th><th scope="col">股價位置</th></tr></thead>
+            <tbody id="insiders-transfers"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel insiders-section" id="insiders-overview" aria-labelledby="insiders-overview-title">
+        <header class="insiders-heading">
+          <div>
+            <h2 id="insiders-overview-title">近三個月內部人異動</h2>
+            <p>列出已核對有市場買賣或持股餘額變動的公司。點公司可查看個人明細。</p>
+          </div>
+          <div class="insiders-filters">
+            <label>市場
+              <select id="insiders-overview-market"><option value="all">全市場</option><option value="listed">上市</option><option value="otc">上櫃</option></select>
+            </label>
+            <label>排序
+              <select id="insiders-overview-order"><option value="code">公司代號</option><option value="sell">淨賣優先</option><option value="buy">淨買優先</option></select>
+            </label>
+            <label id="insiders-overview-month-label" hidden>依月份
+              <select id="insiders-overview-month"></select>
+            </label>
+          </div>
+        </header>
+        <p class="insiders-overview-coverage" id="insiders-overview-coverage" role="status">正在讀取收錄進度…</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="有內部人異動的公司">
+          <table class="insiders-overview-table" role="table">
+            <thead><tr id="insiders-overview-head"><th scope="col">公司</th></tr></thead>
+            <tbody id="insiders-overview-rows"></tbody>
+          </table>
+        </div>
+        <nav class="insiders-paging" aria-label="內部人異動公司清單">
+          <button type="button" class="table-toggle" id="insiders-overview-prev">上一頁</button>
+          <span id="insiders-overview-count" aria-live="polite"></span>
+          <button type="button" class="table-toggle" id="insiders-overview-next">下一頁</button>
+        </nav>
+      </section>
+
+      <section class="panel insiders-section" id="insiders-holdings" aria-labelledby="insiders-company" hidden>
+        <header class="insiders-heading">
+          <div><h2 id="insiders-company">持股與設質</h2><p id="insiders-month-note"></p></div>
+          <label for="insiders-month">持股月份 <select id="insiders-month"></select></label>
+        </header>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="內部人持股餘額">
+          <table>
+            <thead><tr><th scope="col">姓名／職稱</th><th scope="col">持股（股）</th><th scope="col">較上月（股）</th><th scope="col">選任時（股）</th><th scope="col">設質（股）</th></tr></thead>
+            <tbody id="insiders-balance"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="sources">
+        <h2>資料來源</h2>
+        <ul class="source-list">
+          <li><a href="https://openapi.twse.com.tw/">證交所 OpenAPI</a></li>
+          <li><a href="https://www.tpex.org.tw/openapi/">櫃買中心 OpenAPI</a></li>
+          <li><a href="https://mops.twse.com.tw/mops/#/web/query6_1">公開資訊觀測站｜持股異動事後申報</a></li>
+        </ul>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>

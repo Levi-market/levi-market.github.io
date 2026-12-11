@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202124">
+  <meta name="description" content="查詢上市、上櫃個股的集保大戶持股比率，依持股級距篩選單週與連三週增加的股票。">
+  <title>大戶籌碼｜Levi的台股天機閣</title>
+  <link rel="icon" type="image/webp" href="/levi-compass.webp">
+  <link rel="stylesheet" href="/dashboard.css">
+  <link rel="stylesheet" href="/holdings.css">
+  <script type="module" src="/holdings.js"></script>
+  <script type="module" src="/navigation.js"></script>
+  <meta name="levi-api-origin" content="https://levi-market.bronzybeech16.chatgpt.site">
+  <meta name="robots" content="noindex, nofollow">
+</head>
+<body>
+  <a class="skip" href="#holdings">前往大戶籌碼</a>
+  <header class="site-header">
+    <a href="/" class="brand" aria-label="Levi的台股天機閣，盤後總覽">
+      <img class="brand-mark" src="/levi-compass.webp" alt="" width="48" height="48">
+      <span class="brand-name">Levi的台股<span>天機閣</span></span>
+    </a>
+    <nav class="navigation" aria-label="儀表板導覽">
+      <a href="/"><span class="icon grid-icon" aria-hidden="true"></span>盤後總覽</a>
+      <div class="nav-group" data-active>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="institution-menu">
+          <span class="icon table-icon" aria-hidden="true"></span>籌碼觀測站<span class="nav-chevron" aria-hidden="true"></span>
+        </button>
+        <div class="nav-menu" id="institution-menu" hidden>
+          <a href="/institutions">法人買賣超</a>
+          <a href="/active-etfs">主動式ETF專區</a>
+          <a href="/holdings" aria-current="page">大戶籌碼</a>
+          <a href="/insiders">內部人持股</a>
+          <a href="/market-alerts">注意股與處置股</a>
+        </div>
+      </div>
+      <a href="/conferences"><span class="icon calendar-icon" aria-hidden="true"></span>法說會專區</a>
+      <a href="/research"><span class="icon folder-icon" aria-hidden="true"></span>研究資料</a>
+    </nav>
+  </header>
+
+  <main class="workspace" id="holdings">
+    <header class="topbar schedule-topbar">
+      <div class="topbar-label"><span class="topbar-dot" aria-hidden="true"></span>週六 10:00 自動更新，週六和週一 12:00 補查</div>
+    </header>
+    <div class="content holdings-content">
+      <header class="page-intro">
+        <div><h1>大戶籌碼</h1><p>查詢個股的每週持股比率，找出大戶持股持續增加的股票。</p></div>
+        <div class="market-date"><span class="icon calendar-icon" aria-hidden="true"></span><div><span>集保資料基準日</span><strong id="holdings-date">—</strong></div></div>
+      </header>
+
+      <div class="holdings-controls">
+        <form id="stock-search" role="search">
+          <label for="stock-query">個股查詢</label>
+          <input id="stock-query" list="stock-options" placeholder="輸入代號或名稱，例如 2330" autocomplete="off" required>
+          <datalist id="stock-options"></datalist>
+          <button class="refresh" type="submit">查詢</button>
+        </form>
+        <div class="holdings-filter">
+          <span class="scope-label" id="holdings-market-label">篩選市場</span>
+          <div class="segmented" role="group" aria-labelledby="holdings-market-label">
+            <button type="button" data-scope="all" aria-pressed="true">全部</button>
+            <button type="button" data-scope="listed" aria-pressed="false">上市</button>
+            <button type="button" data-scope="otc" aria-pressed="false">上櫃</button>
+          </div>
+          <button type="button" class="table-toggle holdings-etf" id="holdings-etf" aria-label="包含 ETF" aria-pressed="true"><span aria-hidden="true">含 ETF</span></button>
+        </div>
+      </div>
+      <p id="holdings-status" class="holdings-status" role="status" hidden></p>
+      <noscript><p>請啟用 JavaScript 以查看籌碼篩選和個股資料。</p></noscript>
+
+      <section class="panel holding-stock" id="stock-detail" aria-labelledby="stock-title" hidden>
+        <div class="panel-header">
+          <div><h2 id="stock-title" tabindex="-1"></h2><p id="stock-caption"></p></div>
+          <button type="button" class="table-toggle" id="close-stock">關閉明細</button>
+        </div>
+        <div id="stock-ratios" class="holding-ratios"></div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="個股每週持股比率">
+          <table class="holding-table">
+            <thead><tr><th scope="col">基準日</th><th scope="col">400 張以上</th><th scope="col">600 張以上</th><th scope="col">800 張以上</th><th scope="col">1,000 張以上</th></tr></thead>
+            <tbody id="stock-history"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="holding-screen" aria-labelledby="three-title">
+        <div class="holding-heading"><h2 id="three-title">連三週增加逾 5%</h2><p id="three-period"></p></div>
+        <div id="three-groups" class="holding-groups"></div>
+        <div id="three-overlap" class="holding-overlap" hidden></div>
+      </section>
+
+      <section class="holding-screen" aria-labelledby="one-title">
+        <div class="holding-heading"><h2 id="one-title">單週增加逾 4%</h2><p id="one-period"></p></div>
+        <div id="one-groups" class="holding-groups"></div>
+        <div id="one-overlap" class="holding-overlap" hidden></div>
+      </section>
+
+      <section class="holding-screen" aria-labelledby="divergence-title">
+        <div class="holding-heading"><h2 id="divergence-title">股價連跌・大戶持股續增</h2><p id="divergence-period"></p></div>
+        <div class="panel holding-divergence">
+          <div class="holding-divergence-controls" id="divergence-mode" role="group" aria-label="股價下跌篩選">
+            <button type="button" class="table-toggle" data-divergence-mode="three" aria-pressed="true">連三週跌 5%</button>
+            <button type="button" class="table-toggle" data-divergence-mode="one" aria-pressed="false">單週跌 5%</button>
+          </div>
+          <p class="holding-divergence-rule" id="divergence-rule"></p>
+          <p class="holding-divergence-rule">大戶持股比率三週內至少兩週上升，最新一週上升，累計增加至少 0.5 個百分點。近 20 個交易日平均成交金額至少 1,000 萬元。均量達 1.5 倍會標示「放量」。</p>
+          <div class="holding-divergence-controls">
+            <label for="divergence-sort">排序</label>
+            <span class="holding-select"><select id="divergence-sort">
+              <option value="volume">均量倍數最高</option><option value="holding">持股增加最多</option><option value="price">股價跌幅最大</option>
+            </select></span>
+            <label class="holding-divergence-etf"><input id="divergence-etf" type="checkbox">包含 ETF</label>
+          </div>
+          <p class="holding-empty" id="divergence-status" role="status">正在載入還原週漲跌</p>
+        </div>
+        <div class="holding-groups holding-divergence-groups" id="divergence-results" hidden></div>
+      </section>
+
+      <footer id="sources" class="sources">
+        <h2>資料來源</h2>
+        <ul class="source-list">
+          <li><a href="https://www.tdcc.com.tw/portal/zh/smWeb/qryStock">集保結算所｜股權分散表</a></li>
+          <li><a href="https://data.gov.tw/dataset/11452">政府資料開放平台｜資料集</a></li>
+          <li><a href="https://github.com/wirelessr/tdcc-opendata-archive">集保開放資料歷史歸檔</a></li>
+          <li><a href="https://www.twse.com.tw/zh/trading/historical/mi-index.html">證交所｜每日收盤行情</a></li>
+          <li><a href="https://www.tpex.org.tw/zh-tw/mainboard/trading/info/daily-close-quotes.html">櫃買中心｜每日收盤行情</a></li>
+        </ul>
+        <p>持股比率以該級距以上持股占集保庫存計算。依集保分級，「400 張以上」從 400,001 股起算，其餘類推。原有籌碼增幅榜採持股比率的相對變動及未還原週收盤價。股價連跌榜採持股比率的百分點差值，股價漲跌以證交所及櫃買中心每日漲跌計算，沿用官方除權息或分割後的比較基準。缺少任一週資料的個股不列入。</p>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>

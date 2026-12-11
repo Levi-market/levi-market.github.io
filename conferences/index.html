@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202124">
+  <meta name="description" content="查詢台灣上市、上櫃公司法人說明會的日期、時間、地點與公開簡報。">
+  <title>法說會專區｜Levi的台股天機閣</title>
+  <link rel="icon" type="image/webp" href="/levi-compass.webp">
+  <link rel="stylesheet" href="/dashboard.css">
+  <link rel="stylesheet" href="/conferences.css">
+  <script type="module" src="/conferences.js"></script>
+  <script type="module" src="/navigation.js"></script>
+  <meta name="levi-api-origin" content="https://levi-market.bronzybeech16.chatgpt.site">
+  <meta name="robots" content="noindex, nofollow">
+</head>
+<body>
+  <a class="skip" href="#conferences">前往法說會專區</a>
+  <header class="site-header">
+    <a href="/" class="brand" aria-label="Levi的台股天機閣，盤後總覽">
+      <img class="brand-mark" src="/levi-compass.webp" alt="" width="48" height="48">
+      <span class="brand-name">Levi的台股<span>天機閣</span></span>
+    </a>
+    <nav class="navigation" aria-label="儀表板導覽">
+      <a href="/"><span class="icon grid-icon" aria-hidden="true"></span>盤後總覽</a>
+      <div class="nav-group">
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="institution-menu">
+          <span class="icon table-icon" aria-hidden="true"></span>籌碼觀測站<span class="nav-chevron" aria-hidden="true"></span>
+        </button>
+        <div class="nav-menu" id="institution-menu" hidden>
+          <a href="/institutions">法人買賣超</a>
+          <a href="/active-etfs">主動式ETF專區</a>
+          <a href="/holdings">大戶籌碼</a>
+          <a href="/insiders">內部人持股</a>
+          <a href="/market-alerts">注意股與處置股</a>
+        </div>
+      </div>
+      <a href="/conferences" aria-current="page"><span class="icon calendar-icon" aria-hidden="true"></span>法說會專區</a>
+      <a href="/research"><span class="icon folder-icon" aria-hidden="true"></span>研究資料</a>
+    </nav>
+  </header>
+
+  <main class="workspace" id="conferences">
+    <div class="content">
+      <header class="page-intro conference-intro">
+        <div>
+          <h1>法說會專區</h1>
+          <p>查詢上市、上櫃公司的法說會時間、地點與公開簡報。</p>
+          <p class="conference-schedule"><span class="topbar-dot" aria-hidden="true"></span>每週一至週日 18:00 固定更新</p>
+        </div>
+        <div class="toolbar">
+          <span class="last-checked" id="conference-checked" aria-live="polite"></span>
+          <button class="refresh" id="conference-refresh" type="button"><span class="icon refresh-icon" aria-hidden="true"></span>更新資料</button>
+        </div>
+      </header>
+      <aside class="conference-notice" aria-label="資料提醒">
+        <strong>資料提醒</strong>
+        <p>法說會時間、地點與簡報以公司最新公告為準。資料可能延遲同步，僅供參考，投資前請自行查證。</p>
+      </aside>
+      <div class="panel conference-controls">
+        <div class="segmented" role="group" aria-label="法說會時段">
+          <button type="button" data-conference-period="upcoming" aria-pressed="true">今日與未來</button>
+          <button type="button" data-conference-period="past" aria-pressed="false">近期已舉辦</button>
+        </div>
+        <div class="segmented" role="group" aria-label="市場">
+          <button type="button" data-conference-market="all" aria-pressed="true">全市場</button>
+          <button type="button" data-conference-market="listed" aria-pressed="false">上市</button>
+          <button type="button" data-conference-market="otc" aria-pressed="false">上櫃</button>
+        </div>
+        <form class="conference-search" id="conference-search" role="search">
+          <label for="conference-query">個股查詢</label>
+          <input id="conference-query" type="search" maxlength="40" placeholder="輸入代號或公司名稱">
+          <button class="refresh" type="submit">查詢</button>
+        </form>
+        <div class="conference-date-controls">
+          <div class="conference-date-field">
+            <label for="conference-sort">日期排序</label>
+            <span class="conference-sort-select">
+              <select id="conference-sort">
+                <option value="nearest">由近到遠</option>
+                <option value="farthest">由遠到近</option>
+              </select>
+            </span>
+          </div>
+          <div class="conference-date-field">
+            <label for="conference-date">指定日期</label>
+            <input id="conference-date" type="date">
+            <button class="refresh" id="conference-clear-date" type="button" disabled>清除日期</button>
+          </div>
+        </div>
+      </div>
+      <p id="conference-status" class="conference-status" role="status">正在載入法說會公告…</p>
+      <section class="conference-list" id="conference-list" aria-label="法說會行程"></section>
+      <button class="table-toggle conference-more" id="conference-more" type="button" hidden>顯示更多場次</button>
+      <footer class="sources">
+        <h2>資料來源</h2>
+        <ul class="source-list">
+          <li><a href="https://mopsov.twse.com.tw/mops/web/t100sb02_1" target="_blank" rel="noopener noreferrer">公開資訊觀測站｜法說會一覽</a></li>
+          <li><a href="https://irengage.taiwanindex.com.tw/conferenceList" target="_blank" rel="noopener noreferrer">IR 議合服務平台｜法說會資訊</a></li>
+          <li><a href="https://www.twse.com.tw/zh/about/news/event/list.html" target="_blank" rel="noopener noreferrer">證交所｜活動場次</a></li>
+        </ul>
+        <p>場次、地點與會議連結以公司最新公告為準。簡報、報名與會議連結依公司公開資訊提供。</p>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>
