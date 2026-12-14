@@ -1,5 +1,5 @@
 import { watchPageUpdates } from '/live-refresh.js';
-import { fetchSite, researchPdfLink } from '/site-api.js';
+import { fetchSite, researchPdfLink } from '/site-api.js?v=20261214-pdf';
 
 const buttons = document.querySelectorAll('[data-group]');
 const status = document.querySelector('#research-status');

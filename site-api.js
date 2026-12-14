@@ -1,6 +1,5 @@
 const pagesApiOrigin = document.querySelector('meta[name="levi-api-origin"]')?.content;
 const apiOrigin = pagesApiOrigin || location.origin;
-const pdfPrefix = '/research/pdf/';
 
 export function fetchSite(path, options) {
   const url = new URL(path, apiOrigin);
@@ -16,5 +15,5 @@ export function isResearchPdfPath(path) {
 
 export function researchPdfLink(path) {
   if (!pagesApiOrigin || !isResearchPdfPath(path)) return path;
-  return pdfPrefix + '?' + new URLSearchParams({report: path});
+  return new URL(path, apiOrigin).href;
 }
