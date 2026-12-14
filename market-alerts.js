@@ -28,7 +28,7 @@ const sourcePages = {
 };
 const timeFormat = new Intl.DateTimeFormat('zh-TW', {timeZone:'Asia/Taipei', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
 const isoDate = date => date?.replaceAll('-', '/') ?? '—';
-const state = {view:'risk', market:'all', data:null, loading:true};
+const state = {view:'risk', market:'all', data:null, loading:false};
 const levelQueries = new Map();
 const priceFormat = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:2});
 const lotFormat = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:1});
