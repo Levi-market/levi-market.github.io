@@ -1,5 +1,6 @@
 import { watchPageUpdates } from '/live-refresh.js';
 import { fetchSite, researchPdfLink } from '/site-api.js?v=20261214-pdf';
+import { formatSummaryText } from '/research-text.js';
 
 const buttons = document.querySelectorAll('[data-group]');
 const status = document.querySelector('#research-status');
@@ -102,14 +103,14 @@ function showSummary(container, data, industry) {
   const conclusion = data.conclusion
     ?.replace(/^\s*投資建議\s*[:：]\s*/, '')
     .replace(/^預期[，,]\s*(?=在)/, '預期');
-  addLine('報告結論', conclusion);
+  addLine('報告結論', formatSummaryText(conclusion));
   if (data.points.length) {
     const points = element('ul');
-    points.append(...data.points.map(point => element('li', point)));
+    points.append(...data.points.map(point => element('li', formatSummaryText(point))));
     container.append(element('strong', '重點依據'));
     container.append(points);
   }
-  addLine('關注風險', data.risk);
+  addLine('關注風險', formatSummaryText(data.risk));
   if (!rating && !conclusion && !data.points.length && !data.risk) {
     container.append(element('p', '這份報告暫無摘要。'));
   }
