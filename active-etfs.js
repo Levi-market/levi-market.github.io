@@ -17,6 +17,7 @@ const status = byId('etf-status');
 const showCorrection = byId('etf-show-correction');
 const pageSize = 20;
 const quoteNumber = new Intl.NumberFormat('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const smallAmount = new Intl.NumberFormat('zh-TW', { maximumSignificantDigits: 2 });
 const navNumber = new Intl.NumberFormat('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 const number = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 3 });
 const signalLabels = new Map([[1, '可能主動加碼'], [-1, '可能主動減碼'], [0, '未見明顯偏離'], [null, '缺受益權單位'], ['incomplete', '區間資料不足']]);
@@ -60,11 +61,11 @@ function signedLots(shares) {
 }
 
 function estimatedAmount(shares, close) {
-  return Number.isFinite(close) && close > 0 ? shares * close / 10000 : null;
+  return Number.isFinite(close) && close > 0 ? shares * close : null;
 }
 
-function signedAmount(amount) {
-  return amount === null ? '—' : (amount > 0 ? '+' : amount < 0 ? '−' : '') + quoteNumber.format(Math.abs(amount));
+function signedAmount(amount, format = quoteNumber) {
+  return amount === null ? '—' : (amount > 0 ? '+' : amount < 0 ? '−' : '') + format.format(Math.abs(amount));
 }
 
 function stockName(code) {
@@ -148,8 +149,10 @@ function quoteCells(row, code) {
 function paintQuoteCells(row, values) {
   const [close, change] = values?.[row.dataset.quoteStock] ?? [];
   const amount = estimatedAmount(Number(row.dataset.etfShares), close);
+  const displayAmount = amount === null ? null : amount / 100_000_000;
+  const format = displayAmount && Math.abs(displayAmount) < 0.01 ? smallAmount : quoteNumber;
   const estimateCell = row.querySelector('.etf-estimate');
-  estimateCell.textContent = signedAmount(amount);
+  estimateCell.textContent = signedAmount(displayAmount, format);
   estimateCell.className = 'etf-estimate ' + signClass(amount);
   row.querySelector('.etf-close').textContent = Number.isFinite(close) ? quoteNumber.format(close) : '—';
   const percent = row.querySelector('.etf-price-change');
@@ -255,7 +258,7 @@ function renderRanking() {
   const headings = fund
     ? ['名次', '個股', comparison.dayCount > 1 ? '淨加減碼（張）' : '加減碼（張）', comparison.dayCount > 1 ? '期末連續天數' : '連續天數']
     : ['名次', '個股', '淨加減碼（張）', '合計連續天數', '加碼（張）', '減碼（張）', '異動 ETF'];
-  headings.splice(3, 0, '估算金額（萬元）');
+  headings.splice(3, 0, '估算金額（億元）');
   if (fund && showCorrection.checked) headings.push('申贖校正（參考）');
   headings.push('收盤價（元）', '漲跌幅', '加減碼');
   const head = make('tr');
