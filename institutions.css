@@ -33,6 +33,7 @@
 
 .rank-board .rank-margin { min-width:655px; }
 .rank-board .rank-intersection { min-width:960px; }
+.rank-board .rank-intersection td:nth-child(4) { font-weight:740; }
 .rank-sort { margin:-4px; padding:4px; border:0; border-radius:4px; color:var(--forest); background:transparent; font:inherit; text-decoration:underline dotted; text-underline-offset:3px; }
 .rank-sort:hover,.rank-board th[aria-sort] .rank-sort { background:var(--gold-tint); text-decoration:none; }
 .rank-board th[aria-sort] .rank-sort::after { display:inline-block; margin-left:5px; border:4px solid transparent; border-top-color:currentColor; border-bottom:0; vertical-align:middle; content:''; }
