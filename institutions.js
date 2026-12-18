@@ -9,6 +9,7 @@ const state = { data: null, market: 'all', days: '1', category: initialCategory,
 const intersectionSort = { buy: 'total', sell: 'total' };
 const decimal = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 3 });
 const currency = new Intl.NumberFormat('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const smallAmount = new Intl.NumberFormat('zh-TW', { maximumSignificantDigits: 2 });
 const isEtf = code => /^00(?:\d{2,4}|\d{3}[A-Z])$/.test(code);
 const pageSize = 20;
 
@@ -23,6 +24,12 @@ function numberCell(value, format, signed = false, suffix = '') {
   const node = make('td', (signed && value > 0 ? '+' : '') + format.format(value) + suffix);
   if (signed && value) node.className = value > 0 ? 'positive' : 'negative';
   return node;
+}
+
+function amountCell(valueInTenThousands) {
+  const amount = Number.isFinite(valueInTenThousands) ? valueInTenThousands / 10000 : null;
+  const format = Math.abs(amount) < 0.01 && amount ? smallAmount : currency;
+  return numberCell(amount, format, true);
 }
 
 function getRankings() {
@@ -102,7 +109,7 @@ function rankBoard(title, rows, unit, marginDirection, amount, side) {
   const action = selling ? '賣超' : '買超';
   const finance = selling ? '減少' : '增加';
   const columns = marginDirection
-    ? [['名次'], ['標的'], [marginDirection < 0 ? '減少張數' : '增加張數', 'lots'], ['部位估算（萬元）', 'amount'],
+    ? [['名次'], ['標的'], [marginDirection < 0 ? '減少張數' : '增加張數', 'lots'], ['部位估算（億元）', 'amount'],
         [period ? '期初餘額（張）' : '前日餘額（張）'], [period ? '期末餘額（張）' : '今日餘額（張）']]
     : intersection
       ? [['名次'], ['標的'], [unit, 'total'], ['外資' + action], ['投信' + action], ['融資' + finance + '（張）'],
@@ -176,17 +183,16 @@ function rankBoard(title, rows, unit, marginDirection, amount, side) {
       }
       row.insertCell().append(name);
       if (intersection) {
-        const format = amount ? currency : decimal;
-        row.append(numberCell(item.score, format, true),
-          numberCell(amount ? item.foreignAmount : item.foreign / 1000, format, true),
-          numberCell(amount ? item.trustAmount : item.trust / 1000, format, true),
+        row.append(amount ? amountCell(item.score) : numberCell(item.score, decimal, true),
+          amount ? amountCell(item.foreignAmount) : numberCell(item.foreign / 1000, decimal, true),
+          amount ? amountCell(item.trustAmount) : numberCell(item.trust / 1000, decimal, true),
           numberCell(item.marginLots, decimal, true), numberCell(item.marginChange, currency, true, '%'),
           numberCell(item.matchingDays, decimal, false, ' 天'));
       } else if (marginDirection) {
-        row.append(numberCell(item.lots, decimal, true), numberCell(item.estimate, currency, true),
+        row.append(numberCell(item.lots, decimal, true), amountCell(item.estimate),
           numberCell(item.previous, decimal), numberCell(item.balance, decimal));
       } else {
-        row.append(numberCell(item.score, amount ? currency : decimal, true));
+        row.append(amount ? amountCell(item.score) : numberCell(item.score, decimal, true));
       }
       row.append(numberCell(item.close, currency), numberCell(item.change, currency, true, '%'));
     }
@@ -216,7 +222,7 @@ function paintRanks() {
     marginDirection ? (period ? '部位估算＝區間' + change + '股數 × 期末收盤價' : '部位估算＝' + change + '股數 × 當日收盤價') :
     amount ? '淨買賣股數 × 當日收盤價' : '每 1,000 股或受益權單位為 1 張'];
   if (intersection) {
-    notes.push(amount ? '外資、投信以萬元顯示' : '外資、投信以張數顯示');
+    notes.push(amount ? '外資、投信以億元顯示' : '外資、投信以張數顯示');
     notes.push('點「近 5 日符合」欄名可排序');
     if (state.data && !report) notes.push('等候同一交易日的法人與融資資料');
     if (report && report.recentAvailable < 5) notes.push('近 5 日有 ' + report.recentAvailable + ' 天資料齊全');
@@ -232,8 +238,8 @@ function paintRanks() {
     ranks.replaceChildren();
     return;
   }
-  const unit = amount ? (period ? '累計估算（萬元）' : '估算金額（萬元）') : (period ? '累計買賣超（張）' : '淨買賣超（張）');
-  const institutionTotal = amount ? '法人合計（萬元）' : '法人合計（張）';
+  const unit = amount ? (period ? '累計估算（億元）' : '估算金額（億元）') : (period ? '累計買賣超（張）' : '淨買賣超（張）');
+  const institutionTotal = amount ? '法人合計（億元）' : '法人合計（張）';
   const tables = intersection
     ? [rankBoard('三方交集買超排行', buys, institutionTotal, 0, amount, 'buy'),
         rankBoard('三方交集賣超排行', sells, institutionTotal, 0, amount, 'sell')]
