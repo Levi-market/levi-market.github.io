@@ -2,9 +2,10 @@ import { marketUpdateWindow, watchPageUpdates } from '/live-refresh.js';
 import { fetchSite } from '/site-api.js';
 
 const byId = id => document.getElementById(id);
-const names = { all: '全市場', listed: '上市', otc: '上櫃', foreign: '外資', trust: '投信', margin: '融資增加', 'margin-decrease': '融資減少' };
+const names = { all: '全市場', listed: '上市', otc: '上櫃', foreign: '外資', trust: '投信', margin: '融資增加', 'margin-decrease': '融資減少', intersection: '外資＋投信＋融資' };
 const marginDirections = { margin: 1, 'margin-decrease': -1 };
-const state = { data: null, market: 'all', days: '1', category: 'foreign', unit: 'amount', marginSort: 'lots', includeEtf: true };
+const initialCategory = new URLSearchParams(location.search).get('view') === 'intersection' ? 'intersection' : 'foreign';
+const state = { data: null, market: 'all', days: '1', category: initialCategory, unit: 'amount', marginSort: 'lots', includeEtf: true };
 const decimal = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 3 });
 const currency = new Intl.NumberFormat('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const isEtf = code => /^00(?:\d{2,4}|\d{3}[A-Z])$/.test(code);
@@ -24,6 +25,16 @@ function numberCell(value, format, signed = false, suffix = '') {
 }
 
 function getRankings() {
+  if (state.category === 'intersection') {
+    const report = state.data?.intersection;
+    const amount = state.unit === 'amount';
+    const candidates = (report?.rows ?? []).map(item => ({
+      ...item, etf: isEtf(item.code), score: amount ? item.totalAmount : (item.foreign + item.trust) / 1000,
+    })).filter(item => state.includeEtf || !item.etf);
+    const buys = candidates.filter(item => Number.isFinite(item.score))
+      .sort((a, b) => b.score - a.score || a.code.localeCompare(b.code));
+    return { report, amount, buys, omitted: candidates.length - buys.length };
+  }
   const marginDirection = marginDirections[state.category];
   const report = marginDirection ? state.data?.margin
     : state.category === 'trust' ? state.data?.trust ?? state.data?.flow : state.data?.flow;
@@ -55,6 +66,7 @@ function getRankings() {
 }
 
 function rankBoard(title, rows, unit, marginDirection, amount) {
+  const intersection = state.category === 'intersection';
   const article = make('article');
   article.className = 'panel rank-board';
   const heading = make('h3', title);
@@ -73,12 +85,15 @@ function rankBoard(title, rows, unit, marginDirection, amount) {
   scroll.setAttribute('aria-label',title);
   const table = make('table');
   if (marginDirection) table.className = 'rank-margin';
+  if (intersection) table.className = 'rank-intersection';
   const head = table.createTHead().insertRow();
   const period = state.days !== '1';
   const columns = marginDirection
     ? [['名次'], ['標的'], [marginDirection < 0 ? '減少張數' : '增加張數', 'lots'], ['部位估算（萬元）', 'amount'],
         [period ? '期初餘額（張）' : '前日餘額（張）'], [period ? '期末餘額（張）' : '今日餘額（張）']]
-    : [['名次'], ['標的'], [unit]];
+    : intersection
+      ? [['名次'], ['標的'], [unit], ['外資買超'], ['投信買超'], ['融資增加（張）'], ['融資增幅'], ['近 5 日符合']]
+      : [['名次'], ['標的'], [unit]];
   columns.push(['收盤價（元）'], ['漲跌幅']);
   for (const [label, sort] of columns) {
     const th = make('th');
@@ -121,7 +136,14 @@ function rankBoard(title, rows, unit, marginDirection, amount) {
         name.append(label);
       }
       row.insertCell().append(name);
-      if (marginDirection) {
+      if (intersection) {
+        const format = amount ? currency : decimal;
+        row.append(numberCell(item.score, format, true),
+          numberCell(amount ? item.foreignAmount : item.foreign / 1000, format, true),
+          numberCell(amount ? item.trustAmount : item.trust / 1000, format, true),
+          numberCell(item.marginLots, decimal, true), numberCell(item.marginChange, currency, true, '%'),
+          numberCell(item.matchingDays, decimal, false, ' 天'));
+      } else if (marginDirection) {
         row.append(numberCell(item.lots, decimal, true), numberCell(item.estimate, currency, true),
           numberCell(item.previous, decimal), numberCell(item.balance, decimal));
       } else {
@@ -141,19 +163,27 @@ function rankBoard(title, rows, unit, marginDirection, amount) {
 }
 
 function paintRanks() {
-  const { report, marginDirection, marginRows, amount, waitingForPrices, buys, sells } = getRankings();
+  const intersection = state.category === 'intersection';
+  const { report, marginDirection, marginRows, amount, waitingForPrices, buys, sells, omitted } = getRankings();
   byId('rank-unit').hidden = Boolean(marginDirection);
-  byId('rank-heading').textContent = names[state.market] + names[state.category] + (marginDirection ? '' : '買賣超');
+  byId('rank-heading').textContent = names[state.market] + names[state.category] +
+    (intersection ? '交集排行' : marginDirection ? '' : '買賣超');
   const period = state.days !== '1';
   const displayDate = value => value?.replaceAll('-', '/') ?? '—';
   byId('rank-date-label').textContent = period ? '排行區間' : '排行交易日';
   byId('rank-date').textContent = report ? (period ? displayDate(report.start) + ' – ' : '') + displayDate(report.date) : '—';
   const change = marginDirection < 0 ? '減少' : '增加';
-  const notes = [marginDirection ? (period ? '部位估算＝區間' + change + '股數 × 期末收盤價' : '部位估算＝' + change + '股數 × 當日收盤價') :
+  const notes = [intersection ? (period ? '區間累計外資、投信皆買超，且融資餘額增加' : '同日外資、投信皆買超，且融資餘額增加') :
+    marginDirection ? (period ? '部位估算＝區間' + change + '股數 × 期末收盤價' : '部位估算＝' + change + '股數 × 當日收盤價') :
     amount ? '淨買賣股數 × 當日收盤價' : '每 1,000 股或受益權單位為 1 張'];
-  if (period) notes.push('逐日加總，行情採區間最後一個交易日');
+  if (intersection) {
+    notes.push(amount ? '外資、投信以萬元顯示' : '外資、投信以張數顯示');
+    if (state.data && !report) notes.push('等候同一交易日的法人與融資資料');
+    if (report && report.recentAvailable < 5) notes.push('近 5 日有 ' + report.recentAvailable + ' 天資料齊全');
+    if (omitted) notes.push(omitted + ' 檔缺收盤價，可切換張數查看');
+  } else if (period) notes.push('逐日加總，行情採區間最後一個交易日');
   if (report?.available < report?.requested) notes.push('取得 ' + report.available + '／' + report.requested + ' 個交易日資料');
-  if (state.category === 'trust' && report?.roundedOtcTrust) notes.push('部分上櫃資料依櫃買中心投信彙總表，採整張數');
+  if ((state.category === 'trust' || intersection) && report?.roundedOtcTrust) notes.push('部分上櫃投信資料採整張數');
   if (waitingForPrices) notes.push('收盤行情待更新，先顯示張數排行');
   byId('rank-note').textContent = notes.join(' · ');
   if (!state.data) {
@@ -161,7 +191,9 @@ function paintRanks() {
     return;
   }
   const unit = amount ? (period ? '累計估算（萬元）' : '估算金額（萬元）') : (period ? '累計買賣超（張）' : '淨買賣超（張）');
-  const tables = marginDirection
+  const tables = intersection
+    ? [rankBoard('三方交集買超排行', buys, '法人合計（' + (amount ? '萬元' : '張') + '）', 0, amount)]
+    : marginDirection
     ? [rankBoard(names[state.category] + '排行', marginRows, unit, marginDirection, amount)]
     : [rankBoard('買超排行', buys, unit, 0, amount), rankBoard('賣超排行', sells, unit, 0, amount)];
   byId('rank-tables').replaceChildren(...tables);
@@ -169,11 +201,13 @@ function paintRanks() {
 
 for (const key of ['market', 'category', 'unit', 'days']) {
   const buttons = document.querySelectorAll('[data-' + key + ']');
+  buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset[key] === state[key])));
   buttons.forEach(button => button.addEventListener('click', () => {
     if (state[key] === button.dataset[key]) return;
+    const switchedView = key === 'category' && (state.category === 'intersection' || button.dataset[key] === 'intersection');
     state[key] = button.dataset[key];
     buttons.forEach(choice => choice.setAttribute('aria-pressed', String(choice === button)));
-    if (key === 'market' || key === 'days') loadRanks(checkingOnEntry ? 'auto' : 'saved');
+    if (key === 'market' || key === 'days' || switchedView) loadRanks(checkingOnEntry ? 'auto' : 'saved');
     else {
       paintRanks();
       showPendingStatus();
@@ -205,7 +239,7 @@ let lastAutoCheck = 0;
 const pendingMessage = '目前顯示最近已公布的排行。頁面會自動補查。';
 
 function pendingInstitutionDate() {
-  const {today, active} = marketUpdateWindow(marginDirections[state.category] ? 16 : 15);
+  const {today, active} = marketUpdateWindow(marginDirections[state.category] || state.category === 'intersection' ? 16 : 15);
   return active && getRankings().report?.date !== today ? today : null;
 }
 
@@ -235,7 +269,7 @@ async function fetchRanks(key, mode, signal) {
 async function loadRanks(mode) {
   const manual = mode === 'manual';
   const watching = mode === 'watch';
-  const key = 'market=' + state.market + '&days=' + state.days;
+  const key = 'market=' + state.market + '&days=' + state.days + (state.category === 'intersection' ? '&view=intersection' : '');
   const saved = periodCache.get(key);
   loading?.abort();
   state.data = saved ?? null;
