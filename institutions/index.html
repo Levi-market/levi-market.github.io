@@ -8,8 +8,8 @@
   <title>法人買賣超｜Levi的台股天機閣</title>
   <link rel="icon" type="image/webp" href="/levi-compass.webp">
   <link rel="stylesheet" href="/dashboard.css">
-  <link rel="stylesheet" href="/institutions.css?v=intersection">
-  <script type="module" src="/institutions.js?v=intersection"></script>
+  <link rel="stylesheet" href="/institutions.css?v=intersection-v2">
+  <script type="module" src="/institutions.js?v=intersection-v2"></script>
   <script type="module" src="/navigation.js"></script>
   <meta name="levi-api-origin" content="https://levi-market.bronzybeech16.chatgpt.site">
   <meta name="robots" content="noindex, nofollow">
@@ -67,7 +67,7 @@
           <button type="button" data-category="trust" aria-pressed="false">投信</button>
           <button type="button" data-category="margin" aria-pressed="false">融資增加</button>
           <button type="button" data-category="margin-decrease" aria-pressed="false">融資減少</button>
-          <button type="button" data-category="intersection" aria-pressed="false">外資＋投信＋融資</button>
+          <button type="button" data-category="intersection" aria-pressed="false">三方交集</button>
         </div>
         <div id="rank-unit" class="segmented" role="group" aria-label="排行指標">
           <button type="button" data-unit="amount" aria-pressed="true">估算金額</button>
@@ -103,7 +103,7 @@
         </ul>
         <p>全市場排行只累計上市、上櫃都有報告的交易日。多日排行加總期間內每日淨買賣股數或融資餘額增減。收盤價與漲跌幅採區間最後一個交易日的官方行情。</p>
         <p>外資以外陸資、不含外資自營商計算。估算金額逐日以淨買賣股數 × 當日收盤價計算，再加總。有買賣但缺收盤價的標的不列入金額排行。法人張數以 1,000 股或受益權單位換算。融資部位估算為累計增加張數 × 1,000 × 期末收盤價。實際借款金額取決於成交價與融資成數。</p>
-        <p>三方交集使用法人與融資都已公布的交易日，按外資與投信合計排序。近 5 日符合天數是三項在同一天同時為正的天數。</p>
+        <p>三方交集採用法人與融資都已公布的交易日。買超榜為外資、投信皆買超且融資增加，賣超榜為外資、投信皆賣超且融資減少。近 5 日符合天數依各榜方向逐日計算。</p>
       </footer>
     </div>
   </main>

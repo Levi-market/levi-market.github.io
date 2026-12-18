@@ -11,6 +11,7 @@
 .rank-heading h2 { font-family:var(--display); margin:0; font-size:1.24rem; }
 .rank-heading p { color:var(--muted); font-size:.86rem; margin:4px 0 0; }
 .rank-tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,455px),1fr)); gap:12px; align-items:start; }
+.rank-tables-intersection { grid-template-columns:minmax(0,1fr); }
 .rank-board { overflow:hidden; min-width:0; }
 .rank-board h3 { display:flex; justify-content:space-between; gap:8px; align-items:baseline; padding:12px 13px; margin:0; font-size:1rem; }
 .rank-board h3 span { color:var(--muted); font-size:.84rem; font-weight:500; }
@@ -33,9 +34,9 @@
 .rank-board .rank-margin { min-width:655px; }
 .rank-board .rank-intersection { min-width:960px; }
 .rank-sort { margin:-4px; padding:4px; border:0; border-radius:4px; color:var(--forest); background:transparent; font:inherit; text-decoration:underline dotted; text-underline-offset:3px; }
-.rank-sort:hover,.rank-margin th[aria-sort] .rank-sort { background:var(--gold-tint); text-decoration:none; }
-.rank-margin th[aria-sort] .rank-sort::after { display:inline-block; margin-left:5px; border:4px solid transparent; border-top-color:currentColor; border-bottom:0; vertical-align:middle; content:''; }
-.rank-margin th[aria-sort="ascending"] .rank-sort::after { transform:rotate(180deg); }
+.rank-sort:hover,.rank-board th[aria-sort] .rank-sort { background:var(--gold-tint); text-decoration:none; }
+.rank-board th[aria-sort] .rank-sort::after { display:inline-block; margin-left:5px; border:4px solid transparent; border-top-color:currentColor; border-bottom:0; vertical-align:middle; content:''; }
+.rank-board th[aria-sort="ascending"] .rank-sort::after { transform:rotate(180deg); }
 .rank-board .rank-margin td:nth-child(5) { font-weight:inherit; }
 
 .rank-heading .market-date strong { white-space:nowrap; }
