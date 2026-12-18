@@ -1,5 +1,19 @@
 const clauseNumbers = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四'];
 
+// The 12/17 close is the first basis for a next-session estimate under the 12/18 rules.
+const revisedAlertBasis = '2026-12-17';
+
+export function alertFirstClause(market, basis) {
+  if (basis >= revisedAlertBasis) return {target:35, difference:30, alternate:null};
+  const listed = market === 'listed';
+  return {target:listed ? 32 : 30, difference:20,
+    alternate:{target:listed ? 25 : 23, strict:listed, gap:listed ? 50 : 40}};
+}
+
+export function alignedAlertStandards(market, basis) {
+  return market === 'listed' || basis >= revisedAlertBasis;
+}
+
 export function noticeClauses(text, explicit = false) {
   const compact = text.normalize('NFKC').replace(/\s/g, '');
   const scope = explicit ? /第[四4]條(?:第[一1]項)?((?:第[一二三四五六七八九十0-9]+款(?:[、及與或]|至)?)+)/g : null;
@@ -117,6 +131,9 @@ function disposalClauses(row) {
   if (accumulated) references.push(['第 6 條第 1 項第 2 款', 'alerts-disposal-clause-2']);
   if (dayTrading) references.push(['第 6 條第 4 項', 'alerts-disposal-day-trading']);
   if (/第[六6]條第[五5]項/.test(reason)) references.push(['第 6 條第 5 項', 'alerts-disposal-review']);
+  const legalText = `${reason} ${row.detail ?? ''}`.normalize('NFKC').replace(/\s/g, '');
+  const flexible = row.market === 'listed' ? /第[六6]條第(?:十一|11)項/ : /第[六6]條第(?:十二|12)項/;
+  if (flexible.test(legalText)) references.push(['彈性處置', 'alerts-disposal-flexible']);
   return references;
 }
 
@@ -175,24 +192,38 @@ function warningClause(warning) {
   return '符合官方預警的款項';
 }
 
-function attentionFocus(clause, market) {
-  const listed = market === 'listed';
+function attentionFocus(clause, market, basis) {
+  const aligned = alignedAlertStandards(market, basis);
+  const third = aligned ? 25 : 27;
+  const first = alertFirstClause(market, basis);
+  const alternate = first.alternate;
+  const priceGap = alternate ? `，或${alternate.strict ? '超過' : '達'} ${alternate.target}% 且起迄價差至少 ${alternate.gap} 元` : '';
   const byClause = {
-    1:listed
-      ? '近 6 日累計漲跌幅超過 32%，或超過 25% 且起迄價差至少 50 元。另須看與全體及同類證券平均漲跌幅的差距。'
-      : '近 6 日累計漲跌幅超過 30%，或達 23% 且起迄價差至少 40 元。另須看與全體及同類證券平均漲跌幅的差距。',
-    2:'留意 30、60 或 90 個營業日起迄價格的漲跌幅、與市場及同類證券的差幅，以及當日價格是否同向。',
-    3:`近 6 日累計漲跌幅超過 ${listed ? 25 : 27}%，且當日量達近 60 日均量的 5 倍以上。漲跌幅與量能還須符合相對市場條件。`,
-    4:'留意近 6 日累計漲跌幅與當日週轉率是否同時異常，並與市場基準比較。',
-    5:'留意近 6 日累計漲跌幅是否仍異常，以及單一券商的當日買進或賣出是否過度集中。',
-    6:'留意本益比、股價淨值比與當日週轉率，以及同業估值、券商或投資人交易金額的集中度。',
-    7:'留意近 6 日累計漲跌幅是否仍異常，以及券資比是否明顯攀升。',
+    1:`近 6 日累計漲跌幅超過 ${first.target}%${priceGap}。一般還須與全體及同類證券的平均漲跌幅各相差至少 ${first.difference} 個百分點。`,
+    2:aligned
+      ? '近 30、60 或 90 日起迄漲跌幅分別超過 100%、130% 或 160%，與全體及同類證券的差幅各至少為 85、110 或 135 個百分點，並檢查當日價格是否同向。'
+      : '留意 30、60 或 90 個營業日起迄價格的漲跌幅、與市場及同類證券的差幅，以及當日價格是否同向。',
+    3:`近 6 日累計漲跌幅超過 ${third}%，且當日量達近 60 日均量的 5 倍以上。漲跌幅與量能還須符合相對市場條件。`,
+    4:aligned
+      ? '近 6 日累計漲跌幅超過 25%，當日週轉率至少 10%，且較全體證券平均至少高 5 個百分點。漲跌幅還須符合相對市場條件。'
+      : '留意近 6 日累計漲跌幅與當日週轉率是否同時異常，並與市場基準比較。',
+    5:aligned
+      ? '近 6 日累計漲跌幅超過 25%。單一券商的集中度基準為超過 25%、成交超過 500 交易單位，另須核對分支機構及漲跌幅差幅規定。'
+      : '留意近 6 日累計漲跌幅是否仍異常，以及單一券商的當日買進或賣出是否過度集中。',
+    6:aligned
+      ? '留意本益比、股價淨值比、當日週轉率及成交量。正本益比門檻為 60 倍以上，股價淨值比為 6 倍以上，成交至少 3,000 交易單位，並另須核對相對估值或買賣金額集中度。'
+      : '留意本益比、股價淨值比與當日週轉率，以及同業估值、券商或投資人交易金額的集中度。',
+    7:aligned
+      ? '近 6 日累計漲跌幅超過 25%。前一營業日券資比、融資使用率及融券使用率分別須達 20%、25% 及 15%，另須核對券資比放大倍數與漲跌幅差幅。'
+      : '留意近 6 日累計漲跌幅是否仍異常，以及券資比是否明顯攀升。',
     8:'留意臺灣存託憑證與海外原股的溢折價差幅。',
     9:'留意近 6 日均量與當日量是否都達近 60 日均量的 5 倍以上，並符合相對市場的差距。',
-    10:'留意近 6 日累計週轉率與當日週轉率是否同時偏高，並達市場比較門檻。',
+    10:aligned
+      ? '近 6 日累計週轉率超過 50%，較全體平均至少高 40 個百分點；當日至少 10%，且較全體平均至少高 5 個百分點。'
+      : '留意近 6 日累計週轉率與當日週轉率是否同時偏高，並達市場比較門檻。',
     11:'留意近 6 日起迄的價格差額是否達該價格級距，並確認當日為該期間最高或最低價。',
-    12:`留意前一營業日的借券賣出量是否達近 60 日均量的 ${listed ? 5 : 4} 倍，且近 6 日借券賣出占總成交量${listed ? '達 12% 以上' : '超過 9%'}。`,
-    13:`前一營業日與截至該日近 6 日的當沖成交量占比都須超過 60%。前一營業日還須滿足週轉率超過 5%、成交額超過 ${listed ? '5 億' : '2 億'}元、當沖量超過 ${listed ? '5,000' : '2,000'} 交易單位。近期已因第 13 款被公告時，還有當沖量比較的除外規定。`,
+    12:`留意前一營業日的借券賣出量是否達近 60 日均量的 ${aligned ? 5 : 4} 倍，且近 6 日借券賣出占總成交量${aligned ? '達 12% 以上' : '超過 9%'}。`,
+    13:`前一營業日與截至該日近 6 日的當沖成交量占比都須超過 60%。前一營業日還須滿足週轉率超過 5%、成交額超過 ${aligned ? '5 億' : '2 億'}元、當沖量超過 ${aligned ? '5,000' : '2,000'} 交易單位。近期已因第 13 款被公告時，還有當沖量比較的除外規定。`,
     14:'由監視業務督導會報依個案決議。',
   };
   return byClause[clause];
@@ -247,8 +278,11 @@ function levelRows(result, market) {
       }
       grid.append(line);
     }
-    priceSection.append(create('p', `已知 5 個營業日累計 ${signedPct(prices.prior)} · 價差起點 ${isoDate(prices.startDate)} 收盤 ${priceFormat.format(prices.startClose)} 元`),
-      grid, create('p', '第 1、3 款一般還須與全體及同類證券的平均漲跌幅各相差至少 20 個百分點。第 4、5、7 款也可參考第 3 款價位，但分別要看週轉率、券商集中度與券資比。以基準日收盤作為下一日參考價，除權息會改變結果。'));
+    const gapBasis = prices.rows.some(row => row.gap)
+      ? ` · 價差起點 ${isoDate(prices.startDate)} 收盤 ${priceFormat.format(prices.startClose)} 元` : '';
+    const firstDifference = prices.firstDifference ?? alertFirstClause(market, basis).difference;
+    priceSection.append(create('p', `已知 5 個營業日累計 ${signedPct(prices.prior)}${gapBasis}`),
+      grid, create('p', `第 1 款、第 3 款一般還須與全體及同類證券的平均漲跌幅各相差至少 ${firstDifference}、20 個百分點。第 4、5、7 款也可參考第 3 款價位，但分別要看週轉率、券商集中度與券資比。以基準日收盤作為下一日參考價，除權息會改變結果。`));
   } else {
     priceSection.append(create('p', '近期收盤或參考價資料不足，暫無個股價格門檻。'));
   }
@@ -262,9 +296,10 @@ function levelRows(result, market) {
       volumeRows.append(threshold);
     }
     const reference = Number.isFinite(volumes.last) ? ` · 基準日成交 ${lotFormat.format(volumes.last)} 張` : '';
-    const turnover = market === 'listed' ? '0.1%' : '1%';
+    const aligned = alignedAlertStandards(market, basis);
+    const turnover = aligned ? '0.1%' : '1%';
     volumeSection.append(create('p', `前 59 個營業日日均量 ${lotFormat.format(volumes.mean)} 張${reference}`), volumeRows,
-      create('p', `5 倍門檻的 60 日均量包含試算日。放量倍數還須與全體證券的平均值相差至少 4 倍。第 3 款要同時達價格條件與週轉率至少 ${turnover}。第 9 款通常還須週轉率超過 ${turnover}、成交金額超過 ${market === 'listed' ? '3,000 萬' : '2,000 萬'}元，並檢查除外規定。`));
+      create('p', `5 倍門檻的 60 日均量包含試算日。放量倍數還須與全體證券的平均值相差至少 4 倍。第 3 款要同時達價格條件與週轉率至少 ${turnover}。第 9 款通常還須週轉率超過 ${turnover}、成交金額超過 ${aligned ? '3,000 萬' : '2,000 萬'}元，並檢查除外規定。`));
   } else {
     volumeSection.append(create('p', '近 59 個營業日的成交量資料尚未齊全，暫無張數門檻。'));
   }
@@ -289,7 +324,7 @@ function levelDisclosure(row) {
     loading = true;
     body.textContent = '正在讀取官方個股行情…';
     const key = [row.market, row.code, state.data.checkedAt].join('/');
-    const params = new URLSearchParams({market:row.market, code:row.code});
+    const params = new URLSearchParams({market:row.market, code:row.code, rules:'20261218'});
     if (!levelQueries.has(key)) {
       levelQueries.set(key, fetchSite('/api/market-alerts/levels?' + params, {signal:AbortSignal.timeout(14000)})
         .then(async res => {
@@ -342,7 +377,7 @@ function noticeOutlookBlock(outlook, clauses, market) {
   }
   if (primary) {
     const line = create('p');
-    line.append(create('strong', `第 ${primary} 款再列注意　`), attentionFocus(primary, market));
+    line.append(create('strong', `第 ${primary} 款再列注意　`), attentionFocus(primary, market, basis));
     panel.append(line);
   }
   if (paths.length || others.length || warning || basis) {
@@ -374,7 +409,7 @@ function noticeOutlookBlock(outlook, clauses, market) {
     }
     if (others.length) {
       const points = create('ul');
-      for (const number of others) points.append(create('li', `第 ${number} 款　${attentionFocus(number, market)}`));
+      for (const number of others) points.append(create('li', `第 ${number} 款　${attentionFocus(number, market, basis)}`));
       overview.append(points);
     }
     detail.append(overview);

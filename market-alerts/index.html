@@ -9,7 +9,7 @@
   <link rel="icon" type="image/webp" href="/levi-compass.webp">
   <link rel="stylesheet" href="/dashboard.css">
   <link rel="stylesheet" href="/market-alerts.css">
-  <script type="module" src="/market-alerts.js?v=20261214"></script>
+  <script type="module" src="/market-alerts.js?v=20261218"></script>
   <script type="module" src="/navigation.js"></script>
   <meta name="levi-api-origin" content="https://levi-market.bronzybeech16.chatgpt.site">
   <meta name="robots" content="noindex, nofollow">
@@ -87,7 +87,7 @@
       </section>
 
       <section class="panel alerts-rules" id="alerts-rules" aria-labelledby="alerts-rules-title">
-        <div class="panel-header"><div><h2 id="alerts-rules-title">注意與處置怎麼判定</h2><p>適用上市與上櫃股票。處置期間與撮合、預收款券方式以個股公告為準。</p></div></div>
+        <div class="panel-header"><div><h2 id="alerts-rules-title">注意與處置怎麼判定</h2><p>2026 年 12 月 18 日起適用新制。實際處置期間、撮合與預收款券方式以個股公告為準。</p></div></div>
         <div class="alerts-rule-content">
           <div>
             <h3>公告處置 · 第 6 條第 1 項</h3>
@@ -104,13 +104,15 @@
             <p><strong>第 3 項｜第二次（含以上）</strong>　近 30 個營業日內再次依第 1 項公告處置。通常自次一營業日起 5 個營業日，一般股票約每 2 分鐘撮合，預收款券通常適用所有委託。</p>
             <p id="alerts-disposal-day-trading"><strong>第 4 項｜當沖延長</strong>　因連續 3 日或連續 5 日被公告注意而處置，且這段期間曾因<a href="#alerts-clause-13">第 4 條第 1 項第 13 款</a>被公告注意，處置期為 7 個營業日。</p>
             <p id="alerts-disposal-review"><strong>第 5 項｜個案審議</strong>　涉及第 4 條第 1 項第 6 款或第 9 至第 13 款的特定異常情形，以及可能影響交割或給付結算安全等個案，可經監視業務督導會報決議採取處置措施。</p>
+            <p id="alerts-disposal-flexible"><strong>彈性處置｜上市第 11 項、上櫃第 12 項</strong>　達處置標準或已公告處置的股票，經監視業務督導會報決議，可暫停公告處置、終止或調整處置措施。恢復辦理時也須經會報決議。</p>
           </div>
         </div>
         <section class="alerts-clause-guide" aria-labelledby="alerts-clause-title">
           <h3 id="alerts-clause-title">注意公告 · 第 4 條第 1 項各款</h3>
           <p>上市以收盤價為基準，上櫃以最後成交價為基準。各款的數值門檻、比較期間與除外條件以<a href="https://twse-regulation.twse.com.tw/TW/law/DAT0201.aspx?FLCODE=FL007226">證交所數值標準</a>與<a href="https://www.selaw.com.tw/Chinese/RegulatoryInformationResult/Article?sysNumber=LW10819047">櫃買中心數值標準</a>為準。</p>
+          <p>上櫃也調整長天期漲跌幅、放量、週轉率、券商集中度、估值、券資比、借券賣出及當沖等標準。完整門檻與除外情形見<a href="https://www.tpex.org.tw/storage/eb_data/11512/115120665511-1.pdf">櫃買中心修正條文對照表</a>。</p>
           <dl class="alerts-clause-list">
-            <div id="alerts-clause-1"><dt>第 1 款｜累計漲跌幅</dt><dd>近期累計漲跌百分比異常。</dd></div>
+            <div id="alerts-clause-1"><dt>第 1 款｜累計漲跌幅</dt><dd>上市、上櫃近 6 個營業日（含當日）累計漲跌幅超過 35%。一般還須與全體及同類證券的平均漲跌幅各相差至少 30 個百分點。上市 50 元及上櫃 40 元的起迄價差組合門檻已刪除。</dd></div>
             <div id="alerts-clause-2"><dt>第 2 款｜起迄漲跌幅</dt><dd>近期起、迄兩個營業日的價格漲跌百分比異常。</dd></div>
             <div id="alerts-clause-3"><dt>第 3 款｜漲跌幅與爆量</dt><dd>近期累計漲跌幅異常，且當日成交量較近期日均量異常放大。</dd></div>
             <div id="alerts-clause-4"><dt>第 4 款｜漲跌幅與週轉率</dt><dd>近期累計漲跌幅異常，且當日週轉率過高。</dd></div>
@@ -122,7 +124,7 @@
             <div id="alerts-clause-10"><dt>第 10 款｜累計週轉率</dt><dd>近期累計週轉率明顯過高。</dd></div>
             <div id="alerts-clause-11"><dt>第 11 款｜起迄價差</dt><dd>近期起、迄兩個營業日的價格差額異常。</dd></div>
             <div id="alerts-clause-12"><dt>第 12 款｜借券賣出比率</dt><dd>近期借券賣出成交量占總成交量的比率明顯過高。</dd></div>
-            <div id="alerts-clause-13"><dt>第 13 款｜當沖比率</dt><dd>前一營業日與截至該日近 6 個營業日的當沖成交量占比皆須超過 60%。前一營業日的週轉率須超過 5%。成交額門檻為上市超過 5 億元、上櫃超過 2 億元。當沖量門檻為上市超過 5,000 交易單位、上櫃超過 2,000 交易單位。近期曾被列注意時，另有歷史當沖量比較的除外規定。第 13 款可涉及當沖延長或個案審議。</dd></div>
+            <div id="alerts-clause-13"><dt>第 13 款｜當沖比率</dt><dd>上市、上櫃的前一營業日及截至該日近 6 個營業日，當沖成交量占比皆須超過 60%。前一營業日的週轉率、成交額與當沖量也須分別超過 5%、5 億元與 5,000 交易單位。近期曾被列注意時，另有歷史當沖量比較的除外規定。第 13 款可涉及當沖延長或個案審議。</dd></div>
             <div id="alerts-clause-14"><dt>第 14 款｜其他交易異常</dt><dd>其他交易異常情形，經監視業務督導會報決議公告。</dd></div>
           </dl>
         </section>
@@ -131,6 +133,8 @@
       <footer class="sources">
         <h2>官方來源</h2>
         <ul class="source-list">
+          <li><a href="https://accessibility.twse.com.tw/zh/about/news/news/content.html?8a8216d6a2736a5201a283835d5f0086">證交所｜12 月 18 日新制</a></li>
+          <li><a href="https://www.tpex.org.tw/zh-tw/announce/market/announce/detail.html?content_file=MTE1MTIwNjY1NTEuaHRtbA%3D%3D&amp;docId=MTE1MTIwNjY1NTE%3D">櫃買中心｜12 月 18 日新制</a></li>
           <li><a href="https://www.twse.com.tw/announcement/notetrans?response=html">證交所｜處置預警</a></li>
           <li><a href="https://www.tpex.org.tw/zh-tw/announce/market/warning.html">櫃買中心｜處置預警</a></li>
           <li><a href="https://www.twse.com.tw/zh/announcement/notice.html">證交所｜注意公告</a></li>
