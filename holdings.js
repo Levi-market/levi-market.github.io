@@ -30,6 +30,25 @@ function signedCell(value) {
   return node;
 }
 
+function weeklyPriceChange(code, closeChange, { weeks, adjustedWeeks }) {
+  if (Number.isFinite(closeChange)) {
+    return { value: closeChange, adjusted: false };
+  }
+  const previous = weeks.at(-2)?.date;
+  const current = weeks.at(-1)?.date;
+  const dates = adjustedWeeks?.dates;
+  const factor = adjustedWeeks?.returns?.[code]?.at(-1);
+  if (previous && weekNumber(current) - weekNumber(previous) === 1 &&
+      dates?.at(-2) === previous && dates.at(-1) === current && Number.isFinite(factor) && factor > 0) {
+    return { value: Math.round((factor - 1) * 10000) / 100, adjusted: true };
+  }
+  return { value: null, adjusted: false };
+}
+
+function weeklyPriceLabel({ value, adjusted }) {
+  return (adjusted ? '還原週漲跌 ' : '週漲跌 ') + (value === null ? '暫缺' : percent(value, true));
+}
+
 function chooseStock(code, focus = true) {
   state.code = code;
   const url = new URL(location.href);
@@ -110,7 +129,11 @@ function renderGroup(label, entries) {
     for (const item of entries.slice(0, expanded ? entries.length : 6)) {
       const row = body.insertRow();
       row.insertCell().append(stockButton(item.code, item.name));
-      row.append(signedCell(item.growth), signedCell(item.change));
+      const price = weeklyPriceChange(item.code, item.change, state.data);
+      const priceCell = signedCell(price.value);
+      if (price.value === null) priceCell.textContent = '暫缺';
+      if (price.adjusted) priceCell.append('（還原）');
+      row.append(signedCell(item.growth), priceCell);
     }
   }
   more.addEventListener('click', () => {
@@ -140,7 +163,8 @@ function renderScreen(key, period, threshold) {
   const list = element('ul');
   for (const match of matches) {
     const row = element('li');
-    row.append(stockButton(match.code, match.name), element('span', percent(match.change, true)));
+    const price = weeklyPriceChange(match.code, match.change, state.data);
+    row.append(stockButton(match.code, match.name), element('span', weeklyPriceLabel(price)));
     list.append(row);
   }
   overlap.replaceChildren(heading, matches.length ? list : element('span', '本期無符合個股'));
@@ -287,7 +311,11 @@ function renderStock() {
   const current = reports.at(-1);
   const previous = reports.at(-2);
   $('stock-title').textContent = name + ' ' + code;
-  $('stock-caption').textContent = marketNames[market] + ' · ' + (current ? dateText(current.date) + ' · 當週漲跌 ' + percent(current.date === weeks.at(-1).date ? change : null, true) : '尚無集保持股資料');
+  const price = current?.date === weeks.at(-1)?.date
+    ? weeklyPriceChange(code, change, state.data)
+    : { value: null, adjusted: false };
+  $('stock-caption').textContent = marketNames[market] + ' · ' + (current
+    ? dateText(current.date) + ' · ' + weeklyPriceLabel(price) : '尚無集保持股資料');
   $('stock-ratios').replaceChildren(...levels.map((label, index) => {
     const { value, direction, marker, description } = compareHoldingRatio(current, previous, code, index);
     const card = element('div');
