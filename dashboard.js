@@ -43,18 +43,32 @@ function signal(element, value, precision, suffix = '') {
   element.classList.toggle('negative', value < 0);
 }
 
-function status(card, validDay, latest, key, feed) {
+function otcCashPublication(date, now) {
+  const today = localDate.format(now);
+  if (date === today) return 'published';
+
+  const weekday = new Date(today + 'T00:00:00Z').getUTCDay();
+  const scheduled = weekday > 0 && weekday < 6 && !state.data.marketClosures?.includes(today);
+  if (scheduled && now.getTime() >= otcCashCutoff(today)) return 'waiting';
+
+  const latestCompleted = state.data.rows.findLast(row => row.date < today)?.date;
+  if (date && date === latestCompleted) return 'published';
+  return state.data.issues?.otcCash ? 'fallback' : 'waiting';
+}
+
+const otcCashCutoff = date => Date.parse(date + 'T13:30:00+08:00');
+
+function status(card, validDay, latest, key, feed, otcPublication) {
   const node = card.querySelector('[data-status]');
-  const otcUnavailable = feed === 'otcCash' && validDay !== state.data.today && state.data.issues?.otcCash;
-  const current = validDay && validDay === latest && !otcUnavailable;
-  const waiting = !validDay || !current;
-  node.className = 'metric-tag' + (waiting ? ' pending' : ' current');
+  const current = otcPublication ? otcPublication === 'published' : validDay && validDay === latest;
+  node.className = 'metric-tag' + (current ? ' current' : ' pending');
   const labels = { cash: '等待盤後資料', futures: '等候期交所資料', margin: '等候晚間公布' };
   const futuresUnavailable = key === 'futures' && state.data.issues?.[feed];
-  node.textContent = current ? '已公布' : futuresUnavailable || otcUnavailable ? '暫用最近資料' : labels[key];
+  node.textContent = current ? '已公布' : futuresUnavailable || otcPublication === 'fallback' ? '暫用最近資料' : labels[key];
 }
 
 function paintMetrics() {
+  const now = new Date();
   const rows = state.data.rows;
   const market = selectedMarket();
   const feeds = { cash: market.cash, futures: 'futures', margin: market.margin };
@@ -79,7 +93,8 @@ function paintMetrics() {
     const report = row?.[feed];
     const value = card.querySelector('[data-value]');
     const note = card.querySelector('[data-note]');
-    status(card, date, latest, key, feed);
+    const otcPublication = feed === 'otcCash' ? otcCashPublication(date, now) : null;
+    status(card, date, latest, key, feed, otcPublication);
     const day = date ? date.slice(5).replace('-', '/') + ' · ' : '';
     if (key === 'cash') {
       signal(value, report ? report.total / 1e8 : null, 2);
@@ -87,14 +102,16 @@ function paintMetrics() {
         ? ['上櫃股票', report?.block === undefined ? '' : report.block ? '含鉅額' : '初報 · 不含鉅額'].filter(Boolean).join(' · ')
         : report?.block ? '含鉅額交易' : '盤後初報 · 不含鉅額';
       note.textContent = day + (report ? coverage : market.title + '市場 · 三大法人合計');
-      const check = state.otcCashCheck?.date === state.data.today ? state.otcCashCheck.status : null;
-      if (state.market === 'otc') {
+      const check = state.otcCashCheck?.date === localDate.format(now) ? state.otcCashCheck.status : null;
+      if (otcPublication) {
         const messages = {
           checking: '正在向櫃買中心查詢',
           pending: '櫃買中心尚無可核對的當日資料',
           unavailable: report ? '櫃買中心暫時無法查詢，保留已核對資料' : '櫃買中心暫時無法查詢',
         };
-        const message = messages[check ?? (state.data.issues?.otcCash ? 'unavailable' : '')];
+        const sourceStatus = otcPublication === 'published' && check !== 'checking'
+          ? null : check ?? (state.data.issues?.otcCash ? 'unavailable' : null);
+        const message = messages[sourceStatus];
         if (message) note.textContent += ' · ' + message;
       }
       for (const category of ['foreign', 'trust', 'dealer']) signal($(category), report ? report[category] / 1e8 : null, 2);
@@ -463,6 +480,7 @@ async function refresh(manual = false) {
     if (!response.ok) throw new Error('Market service');
     const data = await response.json();
     if (!data.rows?.length) throw new Error('Empty market service');
+    data.marketClosures ??= state.data.marketClosures;
     if (Object.values(data.issues ?? {}).some(Boolean)) {
       const rows = new Map(state.data.rows.map(row => [row.date, row]));
       for (const row of data.rows) rows.set(row.date, { ...rows.get(row.date), ...row });
@@ -529,6 +547,19 @@ async function checkOtcMargin(manual = false) {
 }
 
 $('refresh').addEventListener('click', () => refresh(true));
+
+function scheduleOtcCashStatus() {
+  const now = new Date();
+  const today = localDate.format(now);
+  const cutoff = otcCashCutoff(today);
+  const tomorrow = Date.parse(today + 'T00:00:00+08:00') + 86400000;
+  setTimeout(() => {
+    if (state.market === 'otc') paintMetrics();
+    scheduleOtcCashStatus();
+  }, (now.getTime() < cutoff ? cutoff : tomorrow) - now.getTime());
+}
+
+scheduleOtcCashStatus();
 watchPageUpdates(async () => {
   await refresh();
   await checkOtcMargin();
