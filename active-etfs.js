@@ -375,7 +375,7 @@ function coverageLabel(fund) {
     return days + (fund.hasUnits ? '可比較，含申贖校正' : '可比較');
   }
   if (fund.latest) return '缺同來源的相鄰交易日持股';
-  return fund.code.endsWith('D') ? '債券型，無可用台股持股' : '未取得可比較的台股持股';
+  return '未取得可比較的台股持股';
 }
 
 function renderCoverage() {
@@ -427,11 +427,17 @@ function option(value, title) {
 
 function setData(next) {
   const oldFund = fundPicker.value;
-  data = next;
-  sessionDates = data.days.slice(1);
-  if (!sessionDates.length) throw new Error('沒有可選的交易日');
+  const nextDates = next.days.slice(1);
+  if (!nextDates.length) throw new Error('沒有可選的交易日');
+  const funds = Object.entries(next.funds).filter(([code]) => code.includes('A') && !code.includes('D'));
+  data = {
+    ...next,
+    funds: Object.fromEntries(funds),
+    reports: Object.fromEntries(funds.map(([code]) => [code, next.reports[code] ?? []])),
+  };
+  sessionDates = nextDates;
   latestDate = latestComparableEtfDate(data);
-  fundPicker.replaceChildren(option('', '全部主動式 ETF'), ...Object.entries(data.funds).map(([code, [name]]) => option(code, code + ' ' + name)));
+  fundPicker.replaceChildren(option('', '全部主動式 ETF'), ...funds.map(([code, [name]]) => option(code, code + ' ' + name)));
   fundPicker.value = Object.hasOwn(data.funds, oldFund) ? oldFund : '';
   byId('etf-stocks').replaceChildren(...Object.entries(data.names).map(([code, name]) => option(code, name)));
   if (selectedStock && !Object.hasOwn(data.names, selectedStock)) selectedStock = '';
