@@ -43,12 +43,32 @@ function signal(element, value, precision, suffix = '') {
   element.classList.toggle('negative', value < 0);
 }
 
+// Weekday closures from the TWSE annual schedules. Live data takes precedence.
+// https://www.twse.com.tw/zh/trading/holiday.html
+const officialClosureBackup = {
+  2026: [
+    '2026-01-01', '2026-02-12', '2026-02-13', '2026-02-16', '2026-02-17',
+    '2026-02-18', '2026-02-19', '2026-02-20', '2026-02-27', '2026-04-03',
+    '2026-04-06', '2026-05-01', '2026-06-19', '2026-09-25', '2026-09-28',
+    '2026-10-09', '2026-10-26', '2026-12-25',
+  ],
+  2027: [
+    '2027-01-01', '2027-02-02', '2027-02-03', '2027-02-04', '2027-02-05',
+    '2027-02-08', '2027-02-09', '2027-02-10', '2027-03-01', '2027-04-05',
+    '2027-04-06', '2027-04-30', '2027-06-09', '2027-09-15', '2027-09-28',
+    '2027-10-11', '2027-10-25', '2027-12-24', '2027-12-31',
+  ],
+};
+
 function otcCashPublication(date, now) {
   const today = localDate.format(now);
   if (date === today) return 'published';
 
   const weekday = new Date(today + 'T00:00:00Z').getUTCDay();
-  const scheduled = weekday > 0 && weekday < 6 && !state.data.marketClosures?.includes(today);
+  const year = today.slice(0, 4);
+  const liveCalendar = state.data.marketClosures;
+  const closures = liveCalendar?.[0]?.startsWith(year + '-') ? liveCalendar : officialClosureBackup[year];
+  const scheduled = weekday > 0 && weekday < 6 && !closures?.includes(today);
   if (scheduled && now.getTime() >= otcCashCutoff(today)) return 'waiting';
 
   const latestCompleted = state.data.rows.findLast(row => row.date < today)?.date;
