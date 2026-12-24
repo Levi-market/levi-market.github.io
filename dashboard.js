@@ -78,13 +78,13 @@ function otcCashPublication(date, now) {
 
 const otcCashCutoff = date => Date.parse(date + 'T13:30:00+08:00');
 
-function status(card, validDay, latest, key, feed, otcPublication) {
+function status(card, validDay, latest, key, feed, publication) {
   const node = card.querySelector('[data-status]');
-  const current = otcPublication ? otcPublication === 'published' : validDay && validDay === latest;
+  const current = publication ? publication === 'published' : validDay && validDay === latest;
   node.className = 'metric-tag' + (current ? ' current' : ' pending');
-  const labels = { cash: '等待盤後資料', futures: '等候期交所資料', margin: '等候晚間公布' };
-  const futuresUnavailable = key === 'futures' && state.data.issues?.[feed];
-  node.textContent = current ? '已公布' : futuresUnavailable || otcPublication === 'fallback' ? '暫用最近資料' : labels[key];
+  const labels = { cash: '等待盤後資料', futures: '等待期交所資料', margin: '等候晚間公布' };
+  const futuresUnavailable = !publication && key === 'futures' && state.data.issues?.[feed];
+  node.textContent = current ? '已公布' : futuresUnavailable || publication === 'fallback' ? '暫用最近資料' : labels[key];
 }
 
 function paintMetrics() {
@@ -114,7 +114,8 @@ function paintMetrics() {
     const value = card.querySelector('[data-value]');
     const note = card.querySelector('[data-note]');
     const otcPublication = feed === 'otcCash' ? otcCashPublication(date, now) : null;
-    status(card, date, latest, key, feed, otcPublication);
+    const publication = key === 'futures' && report?.net === 0 ? 'waiting' : otcPublication;
+    status(card, date, latest, key, feed, publication);
     const day = date ? date.slice(5).replace('-', '/') + ' · ' : '';
     if (key === 'cash') {
       signal(value, report ? report.total / 1e8 : null, 2);
