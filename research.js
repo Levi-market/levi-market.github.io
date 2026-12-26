@@ -354,7 +354,8 @@ async function load(append = false, background = false) {
         ? `「${searchTerm}」找到 ${data.total} 份報告${shown < data.total ? `，已顯示 ${shown} 份` : ''}`
         : `近半年沒有符合「${searchTerm}」的報告。`;
     } else {
-      status.textContent = shown ? `已顯示 ${shown} 份報告` : '目前尚無已同步的報告。';
+      status.textContent = shown ? `已顯示 ${shown} 份報告`
+        : ['domestic','foreign'].includes(group) ? '0 篇報告' : '目前尚無已同步的報告。';
     }
     more.textContent = '顯示更多';
     more.hidden = !cursor;
@@ -368,22 +369,25 @@ async function load(append = false, background = false) {
   }
 }
 
-async function refreshResearch() {
+async function refreshResearch({automatic = false} = {}) {
   refresh.disabled = true;
-  syncStatus.hidden = false;
-  syncStatus.textContent = '正在更新研究資料…';
+  if (!automatic) {
+    syncStatus.hidden = false;
+    syncStatus.textContent = '正在更新研究資料…';
+  }
   try {
-    const response = await fetchSite('/api/research/sync', {
+    const response = await fetchSite('/api/research/sync' + (automatic ? '' : '?refresh=1'), {
       method:'POST', signal:AbortSignal.timeout(24000),
     });
     if (!response.ok) throw new Error('Sync unavailable');
     const {today, todayCounts, partial} = await response.json();
     const labels = {domestic:'國內', foreign:'外資', industry:'產業'};
     const counts = Object.entries(todayCounts).map(([key, count]) => `${labels[key]} ${count} 篇`).join('、');
+    syncStatus.hidden = false;
     syncStatus.textContent = `已查詢最新報告 · ${today} 批次 · ${counts}${partial ? '（部分分類暫時無法更新）' : ''}`;
     await load();
   } catch {
-    syncStatus.textContent = '暫時無法更新，目前顯示上次取得的資料。';
+    if (!automatic) syncStatus.textContent = '暫時無法更新，目前顯示上次取得的資料。';
   } finally {
     refresh.disabled = false;
   }
@@ -416,8 +420,9 @@ for (const button of buttons) button.addEventListener('click', () => {
   setSearch('');
 });
 more.addEventListener('click', () => load(Boolean(cursor)));
-refresh.addEventListener('click', refreshResearch);
+refresh.addEventListener('click', () => refreshResearch());
 const searchFromUrl = () => setSearch((new URLSearchParams(location.search).get('q') ?? '').trim().slice(0, 60), {updateUrl:false});
 window.addEventListener('popstate', searchFromUrl);
 searchFromUrl();
+void refreshResearch({automatic:true});
 watchPageUpdates(() => load(false, true), 300000);

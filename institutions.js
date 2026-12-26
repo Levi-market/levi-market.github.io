@@ -172,16 +172,21 @@ function rankBoard(title, rows, unit, marginDirection, amount, side) {
     for (const item of rankedRows.slice(offset, offset + pageSize)) {
       const row = body.insertRow();
       row.insertCell().textContent = ++offset;
+      const security = make('span');
+      security.className = 'rank-security';
       const name = make('span', item.name);
-      name.className = 'rank-security';
-      name.append(make('small', item.code));
-      if (item.venue) name.append(make('small', names[item.venue]));
+      name.className = 'rank-security-name';
+      const metadata = make('span');
+      metadata.className = 'rank-security-meta';
+      metadata.append(make('small', item.code));
+      if (item.venue) metadata.append(make('small', names[item.venue]));
       if (item.etf) {
         const label = make('small', 'ETF');
         label.className = 'rank-etf-tag';
-        name.append(label);
+        metadata.append(label);
       }
-      row.insertCell().append(name);
+      security.append(name, metadata);
+      row.insertCell().append(security);
       if (intersection) {
         row.append(amount ? amountCell(item.score) : numberCell(item.score, decimal, true),
           amount ? amountCell(item.foreignAmount) : numberCell(item.foreign / 1000, decimal, true),

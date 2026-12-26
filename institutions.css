@@ -21,7 +21,8 @@
 .rank-board td:nth-child(2),.rank-board th:nth-child(2) { text-align:left; }
 .rank-board td:nth-child(3) { font-weight:750; }
 .rank-security { display:flex; flex-wrap:wrap; align-items:baseline; gap:1px 5px; }
-.rank-security > small { color:var(--muted); font-size:.77rem; }
+.rank-security-meta { display:inline-flex; align-items:baseline; gap:5px; white-space:nowrap; }
+.rank-security-meta > small { color:var(--muted); font-size:.77rem; }
 .rank-security .rank-etf-tag { color:#72500e; background:#faefcc; padding:0 4px; border-radius:4px; }
 .rank-more { margin:7px 10px 10px; }
 .rank-empty { margin:0; border-top:1px solid var(--line); padding:12px 13px; color:var(--muted); }
@@ -29,6 +30,7 @@
   .rank-controls { padding:9px; gap:6px; }
   .rank-board th,.rank-board td { padding-inline:6px; }
   .rank-board table { min-width:342px; }
+  .rank-security-name { flex-basis:100%; }
 }
 
 .rank-board .rank-margin { min-width:655px; }
