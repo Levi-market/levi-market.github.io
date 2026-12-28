@@ -8,8 +8,8 @@
   <title>大戶籌碼｜Levi的台股天機閣</title>
   <link rel="icon" type="image/webp" href="/levi-compass.webp">
   <link rel="stylesheet" href="/dashboard.css">
-  <link rel="stylesheet" href="/holdings.css">
-  <script type="module" src="/holdings.js?v=weekly-price"></script>
+  <link rel="stylesheet" href="/holdings.css?v=overlap-1">
+  <script type="module" src="/holdings.js?v=overlap-1"></script>
   <script type="module" src="/navigation.js"></script>
   <meta name="levi-api-origin" content="https://levi-market.bronzybeech16.chatgpt.site">
   <meta name="robots" content="noindex, nofollow">
@@ -99,22 +99,45 @@
       <section class="holding-screen" aria-labelledby="divergence-title">
         <div class="holding-heading"><h2 id="divergence-title">股價連跌・大戶持股續增</h2><p id="divergence-period"></p></div>
         <div class="panel holding-divergence">
-          <div class="holding-divergence-controls" id="divergence-mode" role="group" aria-label="股價下跌篩選">
-            <button type="button" class="table-toggle" data-divergence-mode="three" aria-pressed="true">連三週跌 5%</button>
-            <button type="button" class="table-toggle" data-divergence-mode="one" aria-pressed="false">單週跌 5%</button>
-          </div>
-          <p class="holding-divergence-rule" id="divergence-rule"></p>
-          <p class="holding-divergence-rule">大戶持股比率三週內至少兩週上升，最新一週上升，累計增加至少 0.5 個百分點。近 20 個交易日平均成交金額至少 1,000 萬元。均量達 1.5 倍會標示「放量」。</p>
           <div class="holding-divergence-controls">
+            <div class="segmented" id="divergence-mode" role="group" aria-label="股價下跌篩選">
+              <button type="button" data-divergence-mode="three" aria-pressed="true">連三週跌 5%</button>
+              <button type="button" data-divergence-mode="one" aria-pressed="false">單週跌 5%</button>
+            </div>
+            <label class="holding-divergence-etf"><input id="divergence-etf" type="checkbox">包含 ETF</label>
+            <button id="divergence-help" type="button" aria-expanded="false" aria-controls="divergence-rules">篩選條件</button>
+          </div>
+          <div id="divergence-rules" hidden>
+            <p id="divergence-rule"></p>
+            <p>大戶持股比率三週內至少兩週上升，最新一週上升，累計增加至少 0.5 個百分點。近 20 個交易日的平均成交額至少 1,000 萬元。</p>
+            <p>每檔股票只計一次，按符合的級距數分類。綜合排行預設依入榜級距數由多到少排列，數量相同時，千張以上持股增幅較大者優先。均量達 1.5 倍為放量，可與級距一起篩選。</p>
+          </div>
+          <div id="divergence-filters" role="group" aria-label="入榜級距及放量篩選" hidden>
+            <button type="button" data-hits="0">全部<strong></strong></button>
+            <button type="button" data-hits="4">四級距<strong></strong></button>
+            <button type="button" data-hits="3">三級距<strong></strong></button>
+            <button type="button" data-hits="2">兩級距<strong></strong></button>
+            <button type="button" data-hits="1">單一級距<strong></strong></button>
+            <button type="button" id="divergence-volume" title="均量達 1.5 倍，可搭配級距篩選">放量<strong></strong></button>
+          </div>
+          <div class="holding-divergence-controls" id="divergence-tools" hidden>
+            <div class="segmented" role="group" aria-label="排行檢視">
+              <button type="button" data-ranking="combined" aria-pressed="true">綜合排行</button>
+              <button type="button" data-ranking="groups" aria-pressed="false">分級距排行</button>
+            </div>
             <label for="divergence-sort">排序</label>
             <span class="holding-select"><select id="divergence-sort">
-              <option value="volume">均量倍數最高</option><option value="holding">持股增加最多</option><option value="price">股價跌幅最大</option>
+              <option value="hits">符合級距最多</option>
+              <option value="thousand">千張增幅最大</option>
+              <option value="price">股價跌幅最大</option>
+              <option value="volume">均量倍數最高</option>
+              <option value="amount">日均成交額最高</option>
+              <option value="holding" hidden>持股增加最多</option>
             </select></span>
-            <label class="holding-divergence-etf"><input id="divergence-etf" type="checkbox">包含 ETF</label>
           </div>
           <p class="holding-empty" id="divergence-status" role="status">正在載入還原週漲跌</p>
         </div>
-        <div class="holding-groups holding-divergence-groups" id="divergence-results" hidden></div>
+        <div id="divergence-results" hidden></div>
       </section>
 
       <footer id="sources" class="sources">

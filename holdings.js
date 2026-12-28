@@ -203,7 +203,7 @@ function renderDivergenceGroup(level, entries) {
       const value = element('dd', text);
       if (color) value.className = color;
       if (label === '四週持股比率') metric.className = 'holding-divergence-ratios';
-      if (label === '均量倍數' && item.multiple >= 1.5 - 1e-10) {
+      if (label === '均量倍數' && isHighVolume(item)) {
         const badge = element('span', '放量');
         badge.className = 'holding-volume-badge';
         value.append(badge);
@@ -216,6 +216,160 @@ function renderDivergenceGroup(level, entries) {
   }
   card.append(list);
   return card;
+}
+
+const isHighVolume = item => Number.isFinite(item.multiple) && item.multiple >= 1.5 - 1e-10;
+const ranking = { view: 'combined', hits: 0, volume: false, combined: 'hits', groups: 'volume' };
+
+function aggregateStocks(groups) {
+  const stocks = new Map();
+  for (const [index, entries] of groups.entries()) {
+    for (const entry of entries) {
+      if (!stocks.has(entry.code)) {
+        const { code, name, loss, latest, multiple, amount } = entry;
+        stocks.set(code, { code, name, loss, latest, multiple, amount, tiers: levels.map(() => null), hits: 0 });
+      }
+      const stock = stocks.get(entry.code);
+      stock.tiers[index] = entry;
+      stock.hits++;
+    }
+  }
+  return [...stocks.values()];
+}
+
+function renderStockBreakdown(item, dates) {
+  const panel = element('div');
+  panel.className = 'divergence-breakdown';
+  const table = element('table');
+  table.setAttribute('aria-label', item.name + '入榜級距四週持股比率');
+  const head = table.createTHead().insertRow();
+  for (const label of ['持股比率', ...dates.map(date => dateText(date).slice(5))]) {
+    const th = element('th', label);
+    th.scope = 'col';
+    head.append(th);
+  }
+  const body = table.createTBody();
+  item.tiers.forEach((tier, index) => {
+    if (!tier) return;
+    const row = body.insertRow();
+    const label = element('th', levels[index] + ' 張↑');
+    label.scope = 'row';
+    row.append(label);
+    for (const ratio of tier.ratios) row.insertCell().textContent = percent(ratio);
+  });
+  const metrics = element('dl');
+  for (const [label, value] of [
+    ['三週累計漲跌', percent(item.loss, true)], ['最新一週漲跌', percent(item.latest, true)],
+    ['近 20 日日均成交額', decimal.format(item.amount / 10000) + ' 萬元'],
+  ]) {
+    const metric = element('div');
+    metric.append(element('dt', label), element('dd', value));
+    metrics.append(metric);
+  }
+  const more = element('button', '查看個股持股歷史');
+  more.type = 'button';
+  more.className = 'holding-stock-button';
+  more.addEventListener('click', () => chooseStock(item.code));
+  panel.append(table, metrics, more);
+  return panel;
+}
+
+function renderCombined(stocks, dates, singleWeek) {
+  const panel = element('div');
+  panel.className = 'panel divergence-ranking';
+  const head = element('div');
+  head.className = 'divergence-columns divergence-head';
+  const period = singleWeek ? '單週漲跌' : '三週漲跌';
+  for (const label of ['個股', ...levels.map(level => level + ' 張↑'), period, '均量倍數', '日均額（億）']) {
+    head.append(element('span', label));
+  }
+  panel.append(head);
+  for (const item of stocks) {
+    const row = element('details');
+    const summary = element('summary');
+    summary.className = 'divergence-columns';
+    const title = element('span');
+    title.className = 'divergence-name';
+    title.append(element('strong', item.name), element('small', item.code));
+    summary.append(title);
+    item.tiers.forEach((tier, index) => {
+      const gain = element('span');
+      gain.className = 'divergence-gain' + (tier ? ' positive' : '');
+      gain.append(element('small', levels[index] + ' 張↑'), tier ? '+' + decimal.format(tier.gain) : '—');
+      summary.append(gain);
+    });
+    const price = element('span', percent(singleWeek ? item.latest : item.loss, true));
+    price.className = 'negative';
+    const volume = element('span', Number.isFinite(item.multiple) ? decimal.format(item.multiple) + ' 倍' : '—');
+    if (isHighVolume(item)) volume.className = 'divergence-high';
+    const amount = element('span', decimal.format(item.amount / 1e8));
+    summary.append(price, volume, amount);
+    summary.setAttribute('aria-label', [
+      item.name, item.code, '符合 ' + item.hits + ' 個級距',
+      ...item.tiers.map((tier, i) => tier && levels[i] + ' 張以上增加 ' + decimal.format(tier.gain) + ' 個百分點'),
+      period + price.textContent, (isHighVolume(item) ? '放量 ' : '均量倍數 ') + volume.textContent, '日均成交額 ' + amount.textContent + ' 億元',
+    ].filter(Boolean).join('，'));
+    row.append(summary);
+    row.addEventListener('toggle', () => {
+      if (row.open && row.childElementCount === 1) row.append(renderStockBreakdown(item, dates));
+    });
+    panel.append(row);
+  }
+  return panel;
+}
+
+function showRankings(groups, dates, singleWeek) {
+  const stocks = aggregateStocks(groups);
+  const counts = [stocks.length, 0, 0, 0, 0];
+  for (const stock of stocks) counts[stock.hits]++;
+  for (const button of document.querySelectorAll('[data-hits]')) {
+    const count = Number(button.dataset.hits);
+    button.querySelector('strong').textContent = counts[count];
+    button.setAttribute('aria-pressed', String(count === ranking.hits && (count !== 0 || !ranking.volume)));
+  }
+  const volume = $('divergence-volume');
+  volume.querySelector('strong').textContent = stocks.filter(isHighVolume).length;
+  volume.setAttribute('aria-pressed', String(ranking.volume));
+  const combined = ranking.view === 'combined';
+  const sort = $('divergence-sort');
+  for (const option of sort.options) {
+    option.hidden = combined ? option.value === 'holding' : ['hits', 'thousand'].includes(option.value);
+  }
+  sort.value = ranking[ranking.view];
+  const selected = stocks.filter(stock => (!ranking.hits || stock.hits === ranking.hits) &&
+    (!ranking.volume || isHighVolume(stock)));
+  const status = $('divergence-status');
+  if (!selected.length) {
+    status.textContent = stocks.length ? '此組合沒有符合的股票，請切換級距或取消放量篩選。' : '本期沒有符合條件的股票。';
+    return;
+  }
+  const results = $('divergence-results');
+  const price = stock => singleWeek ? stock.latest : stock.loss;
+  const thousand = stock => stock.tiers[3]?.gain ?? 0;
+  const score = {
+    hits: stock => stock.hits,
+    thousand,
+    volume: stock => Number.isFinite(stock.multiple) ? stock.multiple : -1,
+    price: stock => -price(stock),
+    amount: stock => stock.amount,
+    holding: stock => stock.gain,
+  }[sort.value];
+  const compare = (a, b) => score(b) - score(a) ||
+    (combined ? b.hits - a.hits || thousand(b) - thousand(a) : b.gain - a.gain) ||
+    price(a) - price(b) || a.code.localeCompare(b.code);
+  status.textContent = '共 ' + selected.length + ' 檔' + (combined
+    ? ' · 三週持股增加以百分點計，「—」代表該級距未入榜。點選個股展開明細。'
+    : '（不重複計算）');
+  results.hidden = false;
+  if (combined) {
+    results.className = '';
+    results.append(renderCombined(selected.sort(compare), dates, singleWeek));
+  } else {
+    results.className = 'holding-groups holding-divergence-groups';
+    const codes = new Set(selected.map(stock => stock.code));
+    results.append(...groups.map((entries, index) =>
+      renderDivergenceGroup(levels[index], entries.filter(item => codes.has(item.code)).sort(compare))));
+  }
 }
 
 function renderDivergence() {
@@ -236,6 +390,9 @@ function renderDivergence() {
   const results = $('divergence-results');
   results.replaceChildren();
   results.hidden = true;
+  const unavailable = !ready || volumes?.date !== dates.at(-1);
+  $('divergence-tools').hidden = unavailable;
+  $('divergence-filters').hidden = unavailable;
   const status = $('divergence-status');
   status.hidden = false;
   if (!ready) {
@@ -248,7 +405,6 @@ function renderDivergence() {
   }
 
   const includeEtf = $('divergence-etf').checked;
-  const sortBy = $('divergence-sort').value;
   const groups = levels.map(() => []);
   for (const [code, [name, market]] of Object.entries(stocks)) {
     if (state.market !== 'all' && state.market !== market) continue;
@@ -269,16 +425,7 @@ function renderDivergence() {
       if (gain >= .5 - 1e-9) entries.push({ code, name, ratios, gain, loss, latest, multiple, amount });
     });
   }
-  const compare = (a, b) => {
-    const priceOrder = singleWeek ? a.latest - b.latest : a.loss - b.loss;
-    const ratioOrder = b.gain - a.gain;
-    const volumeOrder = (b.multiple ?? -1) - (a.multiple ?? -1);
-    if (sortBy === 'volume' && volumeOrder) return volumeOrder;
-    return (sortBy === 'price' ? priceOrder || ratioOrder : ratioOrder || priceOrder) || a.code.localeCompare(b.code);
-  };
-  results.replaceChildren(...groups.map((entries, index) => renderDivergenceGroup(levels[index], entries.sort(compare))));
-  results.hidden = false;
-  status.hidden = true;
+  showRankings(groups, dates, singleWeek);
 }
 
 function compareHoldingRatio(week, previous, code, index) {
@@ -378,9 +525,34 @@ etfButton.addEventListener('click', () => {
   if (state.data) renderScreens();
 });
 
-for (const id of ['divergence-sort', 'divergence-etf']) {
-  $(id).addEventListener('change', () => {
-    if (state.data) renderDivergence();
+$('divergence-help').addEventListener('click', event => {
+  const rules = $('divergence-rules');
+  rules.hidden = !rules.hidden;
+  event.currentTarget.setAttribute('aria-expanded', String(!rules.hidden));
+});
+$('divergence-sort').addEventListener('change', event => {
+  ranking[ranking.view] = event.target.value;
+  renderDivergence();
+});
+$('divergence-etf').addEventListener('change', renderDivergence);
+for (const button of document.querySelectorAll('[data-hits]')) {
+  button.addEventListener('click', () => {
+    const count = Number(button.dataset.hits);
+    ranking.hits = count === ranking.hits ? 0 : count;
+    if (!count) ranking.volume = false;
+    renderDivergence();
+  });
+}
+$('divergence-volume').addEventListener('click', () => {
+  ranking.volume = !ranking.volume;
+  renderDivergence();
+});
+const rankings = document.querySelectorAll('[data-ranking]');
+for (const button of rankings) {
+  button.addEventListener('click', () => {
+    ranking.view = button.dataset.ranking;
+    rankings.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    renderDivergence();
   });
 }
 const divergenceModes = document.querySelectorAll('[data-divergence-mode]');
