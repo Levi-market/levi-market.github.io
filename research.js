@@ -248,7 +248,7 @@ function reportRow(report, integrated) {
   async function refreshSummary() {
     if (!details.open || requesting) return;
     if (!report.summaryUrl) {
-      content.textContent = 'PDF 已可查看，摘要準備中。';
+      content.textContent = 'PDF 尚待匯入，系統會在下次檢查時優先處理。可先查看原始報告。';
       return;
     }
     requesting = true;
@@ -357,6 +357,8 @@ async function load(append = false, background = false) {
       status.textContent = shown ? `已顯示 ${shown} 份報告`
         : ['domestic','foreign'].includes(group) ? '0 篇報告' : '目前尚無已同步的報告。';
     }
+    const pending = [...reportRows.values()].filter(item => !item.report.summaryUrl).length;
+    if (pending) status.textContent += `，其中 ${pending} 篇待匯入`;
     more.textContent = '顯示更多';
     more.hidden = !cursor;
   } catch {
@@ -370,13 +372,14 @@ async function load(append = false, background = false) {
 }
 
 async function refreshResearch({automatic = false} = {}) {
+  if (refresh.disabled) return;
   refresh.disabled = true;
   if (!automatic) {
     syncStatus.hidden = false;
     syncStatus.textContent = '正在更新研究資料…';
   }
   try {
-    const response = await fetchSite('/api/research/sync' + (automatic ? '' : '?refresh=1'), {
+    const response = await fetchSite('/api/research/sync' + (automatic ? '' : '?refresh=1&request=import'), {
       method:'POST', signal:AbortSignal.timeout(24000),
     });
     if (!response.ok) throw new Error('Sync unavailable');
@@ -386,6 +389,9 @@ async function refreshResearch({automatic = false} = {}) {
     syncStatus.hidden = false;
     syncStatus.textContent = `已查詢最新報告 · ${today} 批次 · ${counts}${partial ? '（部分分類暫時無法更新）' : ''}`;
     await load();
+    if (!automatic && !partial) {
+      syncStatus.textContent += '。下次檢查會自動匯入新報告並安排改寫，無需重複更新。';
+    }
   } catch {
     if (!automatic) syncStatus.textContent = '暫時無法更新，目前顯示上次取得的資料。';
   } finally {
