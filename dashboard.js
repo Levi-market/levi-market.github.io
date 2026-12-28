@@ -60,7 +60,7 @@ const officialClosureBackup = {
   ],
 };
 
-function otcCashPublication(date, now) {
+function cashPublication(feed, date, now) {
   const today = localDate.format(now);
   if (date === today) return 'published';
 
@@ -69,14 +69,14 @@ function otcCashPublication(date, now) {
   const liveCalendar = state.data.marketClosures;
   const closures = liveCalendar?.[0]?.startsWith(year + '-') ? liveCalendar : officialClosureBackup[year];
   const scheduled = weekday > 0 && weekday < 6 && !closures?.includes(today);
-  if (scheduled && now.getTime() >= otcCashCutoff(today)) return 'waiting';
+  if (scheduled && now.getTime() >= cashCutoff(today)) return 'waiting';
 
   const latestCompleted = state.data.rows.findLast(row => row.date < today)?.date;
   if (date && date === latestCompleted) return 'published';
-  return state.data.issues?.otcCash ? 'fallback' : 'waiting';
+  return state.data.issues?.[feed] ? 'fallback' : 'waiting';
 }
 
-const otcCashCutoff = date => Date.parse(date + 'T13:30:00+08:00');
+const cashCutoff = date => Date.parse(date + 'T13:30:00+08:00');
 
 function status(card, validDay, latest, key, feed, publication) {
   const node = card.querySelector('[data-status]');
@@ -113,8 +113,8 @@ function paintMetrics() {
     const report = row?.[feed];
     const value = card.querySelector('[data-value]');
     const note = card.querySelector('[data-note]');
-    const otcPublication = feed === 'otcCash' ? otcCashPublication(date, now) : null;
-    const publication = key === 'futures' && report?.net === 0 ? 'waiting' : otcPublication;
+    const publication = key === 'cash' ? cashPublication(feed, date, now)
+      : key === 'futures' && report?.net === 0 ? 'waiting' : null;
     status(card, date, latest, key, feed, publication);
     const day = date ? date.slice(5).replace('-', '/') + ' · ' : '';
     if (key === 'cash') {
@@ -123,14 +123,14 @@ function paintMetrics() {
         ? ['上櫃股票', report?.block === undefined ? '' : report.block ? '含鉅額' : '初報 · 不含鉅額'].filter(Boolean).join(' · ')
         : report?.block ? '含鉅額交易' : '盤後初報 · 不含鉅額';
       note.textContent = day + (report ? coverage : market.title + '市場 · 三大法人合計');
-      const check = state.otcCashCheck?.date === localDate.format(now) ? state.otcCashCheck.status : null;
-      if (otcPublication) {
+      if (feed === 'otcCash') {
+        const check = state.otcCashCheck?.date === localDate.format(now) ? state.otcCashCheck.status : null;
         const messages = {
           checking: '正在向櫃買中心查詢',
           pending: '櫃買中心尚無可核對的當日資料',
           unavailable: report ? '櫃買中心暫時無法查詢，保留已核對資料' : '櫃買中心暫時無法查詢',
         };
-        const sourceStatus = otcPublication === 'published' && check !== 'checking'
+        const sourceStatus = publication === 'published' && check !== 'checking'
           ? null : check ?? (state.data.issues?.otcCash ? 'unavailable' : null);
         const message = messages[sourceStatus];
         if (message) note.textContent += ' · ' + message;
@@ -569,18 +569,21 @@ async function checkOtcMargin(manual = false) {
 
 $('refresh').addEventListener('click', () => refresh(true));
 
-function scheduleOtcCashStatus() {
+function scheduleCashStatus() {
   const now = new Date();
   const today = localDate.format(now);
-  const cutoff = otcCashCutoff(today);
+  const cutoff = cashCutoff(today);
   const tomorrow = Date.parse(today + 'T00:00:00+08:00') + 86400000;
   setTimeout(() => {
-    if (state.market === 'otc') paintMetrics();
-    scheduleOtcCashStatus();
+    paintMetrics();
+    scheduleCashStatus();
   }, (now.getTime() < cutoff ? cutoff : tomorrow) - now.getTime());
 }
 
-scheduleOtcCashStatus();
+scheduleCashStatus();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) paintMetrics();
+});
 watchPageUpdates(async () => {
   await refresh();
   await checkOtcMargin();
