@@ -248,7 +248,7 @@ function reportRow(report, integrated) {
   async function refreshSummary() {
     if (!details.open || requesting) return;
     if (!report.summaryUrl) {
-      content.textContent = 'PDF 尚待匯入，系統會在下次檢查時優先處理。可先查看原始報告。';
+      content.textContent = 'PDF 尚待匯入。可先查看原始報告，或按「更新資料」登記優先匯入。';
       return;
     }
     requesting = true;
@@ -371,6 +371,16 @@ async function load(append = false, background = false) {
   }
 }
 
+function researchImportMessage(result) {
+  switch (result?.state) {
+    case 'current': return '沒有待匯入的新檔。';
+    case 'pending': return `已登記 ${result.count} 篇優先匯入，等候排程接手，無需重複更新。`;
+    case 'sent': return `已送出 ${result.count} 篇的匯入檢查，匯入後將優先安排改寫。`;
+    case 'checking': return '這批報告已在處理清單中，無需重複更新。';
+    default: return '尚未確認匯入請求，系統仍會定時檢查。';
+  }
+}
+
 async function refreshResearch({automatic = false} = {}) {
   if (refresh.disabled) return;
   refresh.disabled = true;
@@ -383,14 +393,14 @@ async function refreshResearch({automatic = false} = {}) {
       method:'POST', signal:AbortSignal.timeout(24000),
     });
     if (!response.ok) throw new Error('Sync unavailable');
-    const {today, todayCounts, partial} = await response.json();
+    const {today, todayCounts, partial, importRequest} = await response.json();
     const labels = {domestic:'國內', foreign:'外資', industry:'產業'};
     const counts = Object.entries(todayCounts).map(([key, count]) => `${labels[key]} ${count} 篇`).join('、');
     syncStatus.hidden = false;
     syncStatus.textContent = `已查詢最新報告 · ${today} 批次 · ${counts}${partial ? '（部分分類暫時無法更新）' : ''}`;
     await load();
     if (!automatic && !partial) {
-      syncStatus.textContent += '。下次檢查會自動匯入新報告並安排改寫，無需重複更新。';
+      syncStatus.textContent += '。' + researchImportMessage(importRequest);
     }
   } catch {
     if (!automatic) syncStatus.textContent = '暫時無法更新，目前顯示上次取得的資料。';
