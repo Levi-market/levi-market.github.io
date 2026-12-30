@@ -1,0 +1,85 @@
+.journal {
+  background:#f7f5ef;
+  color:#242324;
+  -webkit-font-smoothing:antialiased;
+}
+.journal .content { padding-top:clamp(32px,3.6vw,58px); padding-bottom:72px; }
+.journal .masthead { margin-bottom:clamp(26px,2.8vw,40px); }
+.journal-label,.issue-meta span { text-transform:uppercase; font:700 .8rem/1.35 Arial,sans-serif; letter-spacing:.16em; color:#875b17; }
+.journal-label { display:flex; align-items:center; gap:16px; }
+.journal-label::before,.journal-label::after,.chapter-index h3::after { content:""; height:1px; background:#d7cbb5; flex:1; }
+.journal-label::before { flex:0 0 35px; height:2px; background:#ad7e34; }
+.masthead h1 { font:800 clamp(2.5rem,4vw,3.6rem)/1.28 var(--display); letter-spacing:-.035em; margin:12px 0; }
+.masthead p { color:#59554d; font-size:1.06rem; line-height:1.7; text-wrap:pretty; }
+.issue + .issue { margin-top:58px; }
+.cover-story { display:grid; grid-template-columns:56% 1fr; background:#fffefa; border:1px solid #ded6c7; box-shadow:0 8px 24px #39270909; border-radius:10px; overflow:hidden; }
+.cover { position:relative; display:block; overflow:hidden; background:#0b1622; }
+.cover img { display:block; width:100%; height:100%; object-fit:cover; position:absolute; inset:0; transition:transform .65s ease; }
+.cover:focus-visible { outline-offset:-4px; }
+.story-copy { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; min-height:clamp(415px,35vw,460px); padding:clamp(30px,3.3vw,50px); }
+.issue-meta { display:flex; align-items:baseline; justify-content:space-between; gap:8px 12px; flex-wrap:wrap; width:100%; }
+.issue-meta span { font-size:.76rem; letter-spacing:.12em; }
+.issue-meta time { color:#6e665b; font:500 .85rem/1.5 "Noto Sans TC",sans-serif; font-variant-numeric:tabular-nums; }
+.story-copy h2 { font:800 clamp(2.1rem,3vw,2.88rem)/1.33 var(--display); margin:15px 0; letter-spacing:.015em; }
+.story-copy p { font-size:1.04rem; line-height:1.92; color:#4d4b46; text-wrap:pretty; }
+.topics { display:flex; gap:7px; padding:0; list-style:none; flex-wrap:wrap; margin:22px 0 29px; }
+.topics li { padding:4px 10px; line-height:1.45; background:#f5f0e6; color:#745323; border:1px solid #e8dcc5; font-size:.865rem; font-weight:600; border-radius:4px; }
+.read-feature { display:inline-flex; align-items:center; justify-content:center; gap:11px; font-weight:650; font-size:1.03rem; color:#fffaf0; letter-spacing:.05em; border-radius:6px; background:#272627; padding:12px 28px; min-height:50px; transition:background-color .18s; }
+.read-feature svg { color:var(--gold); }
+.chapter-index { margin-top:34px; }
+.chapter-index h3 { display:flex; align-items:center; gap:18px; margin:0 0 21px; font:700 1.22rem/1.45 var(--display); }
+.chapters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+.chapters a { display:flex; align-items:center; gap:16px; padding:9px clamp(13px,1.55vw,25px); border-left:1px solid #dbd1bf; }
+.chapters a:first-child { padding-left:0; border:0; }
+.chapters a:last-child { padding-right:0; }
+.chapters svg { color:#946924; flex:none; }
+.chapters strong,.chapters small { display:block; }
+.chapters strong { font-size:1.065rem; line-height:1.55; font-weight:700; }
+.chapters small { font-size:.91rem; color:#696257; line-height:1.55; margin-top:3px; }
+@media (hover:hover) {
+  .cover:hover img { transform:scale(1.035); }
+  .story-copy h2 a:hover,.chapters a:hover strong { color:var(--ochre); }
+  .read-feature:hover { background:#634819; }
+}
+@media(max-width:1090px){
+  .cover-story { grid-template-columns:51% 1fr; }
+  .story-copy { padding:30px; }
+  .chapters { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:18px; }
+  .chapters a:nth-child(odd){ border-left:0; padding-left:0; }
+  .chapters a:nth-child(even){ padding-left:25px; }
+}
+@media(max-width:800px){
+  .journal .content { max-width:680px; }
+  .cover-story { grid-template-columns:1fr; }
+  .cover { aspect-ratio:1.82; }
+  .story-copy { min-height:0; }
+  .story-copy h2 { margin:10px 0; }
+  .topics { margin:17px 0 22px; }
+}
+@media(max-width:580px){
+  .journal .content { padding:25px 14px 42px; }
+  .masthead { padding-inline:3px; }
+  .journal .masthead { margin-bottom:19px; }
+  .journal-label { font-size:.71rem; gap:12px; }
+  .journal-label::before { flex-basis:24px; }
+  .masthead h1 { font-size:2.11rem; margin:9px 0 7px; }
+  .masthead p { font-size:1rem; line-height:1.6; text-wrap:balance; }
+  .story-copy { padding:21px 19px 20px; }
+  .issue-meta span { font-size:.69rem; letter-spacing:.095em; }
+  .issue-meta time { font-size:.78rem; }
+  .story-copy h2 { font-size:1.92rem; margin:9px 0; }
+  .story-copy p { line-height:1.75; font-size:1rem; }
+  .topics { gap:5px; }
+  .topics li { font-size:.802rem; padding:4px 8px; }
+  .read-feature { width:100%; }
+  .chapter-index { margin:26px 3px 0; }
+  .chapter-index h3 { margin-bottom:4px; }
+  .chapters { grid-template-columns:1fr; gap:0; }
+  .chapters a:nth-child(n) { border:0; border-bottom:1px solid #dfd9ce; padding:16px 4px; }
+  .chapters a::after { content:""; margin:0 6px 0 auto; width:8px; height:8px; border-right:1.5px solid #846632; border-top:1.5px solid #846632; transform:rotate(45deg); }
+}
+@media(max-width:369px){
+  .story-copy { padding:18px 14px; }
+  .issue-meta { row-gap:4px; }
+  .topics li { padding-inline:6px; }
+}
