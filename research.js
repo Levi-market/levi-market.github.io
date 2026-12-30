@@ -386,7 +386,7 @@ async function refreshResearch({automatic = false} = {}) {
   refresh.disabled = true;
   if (!automatic) {
     syncStatus.hidden = false;
-    syncStatus.textContent = '正在更新研究資料…';
+    syncStatus.textContent = '正在更新券商報告…';
   }
   try {
     const response = await fetchSite('/api/research/sync' + (automatic ? '' : '?refresh=1&request=import'), {

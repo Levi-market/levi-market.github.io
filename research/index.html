@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#202124">
   <meta name="description" content="查閱近半年國內、外資與歷史研究報告。">
-  <title>研究資料｜Levi的台股天機閣</title>
+  <title>券商報告｜Levi的台股天機閣</title>
   <link rel="icon" type="image/webp" href="/levi-compass.webp">
   <script type="module" src="/research.js?v=research-import-20261229"></script>
   <link rel="stylesheet" href="/dashboard.css">
@@ -14,7 +14,7 @@
   <meta name="robots" content="noindex, nofollow">
 </head>
 <body>
-  <a class="skip" href="#research">前往研究資料</a>
+  <a class="skip" href="#research">前往券商報告</a>
   <header class="site-header">
     <a href="/" class="brand" aria-label="Levi的台股天機閣，盤後總覽">
       <img class="brand-mark" src="/levi-compass.webp" alt="" width="48" height="48">
@@ -35,7 +35,12 @@
         </div>
       </div>
       <a href="/conferences"><span class="icon calendar-icon" aria-hidden="true"></span>法說會專區</a>
-      <a href="/research" aria-current="page"><span class="icon folder-icon" aria-hidden="true"></span>研究資料</a>
+      <a href="/research" aria-current="page"><span class="icon folder-icon" aria-hidden="true"></span>券商報告</a>
+      <a class="industry-link" href="https://levi-optical-interconnect.bronzybeech16.chatgpt.site/optical-interconnect/" title="光互連產業" aria-label="Levi 產業專題，光互連產業">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+          <path d="M12 6C9 4 6 4 2 4.5v14C6 18 9 18 12 20c3-2 6-2 10-1.5v-14C18 4 15 4 12 6Zm0 0v14"/>
+        </svg>Levi 產業專題
+      </a>
     </nav>
   </header>
   <main class="workspace" id="research">
@@ -48,14 +53,14 @@
     <div class="content">
       <header class="page-intro">
         <div>
-          <h1>研究資料</h1>
+          <h1>券商報告</h1>
         </div>
       </header>
       <p class="research-status" id="research-sync-status" role="status" hidden></p>
       <div class="segmented" role="group" aria-label="報告分類">
         <button type="button" data-group="domestic" aria-pressed="true">今日國內</button>
         <button type="button" data-group="foreign" aria-pressed="false">今日外資</button>
-        <button type="button" data-group="industry" aria-pressed="false">產業報告</button>
+        <button type="button" data-group="industry" aria-pressed="false">券商產業報告</button>
         <button type="button" data-group="history" aria-pressed="false">歷史研究報告</button>
       </div>
       <form class="research-search" id="research-search" role="search" aria-label="搜尋近半年研究報告">

@@ -33,6 +33,7 @@ button:focus-visible,a:focus-visible,canvas:focus-visible,.table-scroll:focus-vi
 .brand-mark { flex:none; width:48px; height:48px; object-fit:contain; }
 .navigation { display:flex; gap:5px; }
 .navigation a,.navigation .nav-toggle { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:9px 12px; min-height:42px; border-radius:8px; white-space:nowrap; font-size:.92rem; font-weight:700; }
+.navigation .industry-link { color:var(--gold); }
 .navigation a:hover { background:#454143; color:#fff9e6; }
 .navigation a[aria-current] { background:#e4c995; color:#29231c; }
 .navigation a[aria-current] .icon { color:#75500b; }
@@ -199,9 +200,14 @@ tbody td:nth-child(5) { font-weight:740; }
   .metrics { gap:12px; }
   .metric { padding-inline:13px; }
 }
-@media (max-width:860px) {
+@media (max-width:960px) {
   .navigation .icon { display:none; }
   .navigation a,.navigation .nav-toggle { gap:6px; padding-inline:9px; }
+}
+@media (max-width:810px) {
+  .site-header { flex-wrap:wrap; row-gap:4px; }
+  .navigation { flex:1 0 100%; justify-content:space-between; }
+  :root { scroll-padding-top:132px; }
 }
 @media (max-width:760px) {
   :root { --header-padding:16px; scroll-padding-top:110px; }
@@ -274,13 +280,15 @@ tbody td:nth-child(5) { font-weight:740; }
 }
 
 @media (max-width:580px) {
-  .navigation { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; }
+  .navigation { display:grid; grid-template-columns:auto auto auto auto auto; gap:4px; }
   .navigation a,.navigation .nav-toggle { padding-inline:3px; }
   .navigation .nav-menu a { padding-inline:9px; }
 }
-@media (max-width:420px) {
-  :root { scroll-padding-top:138px; }
-  .navigation { grid-template-columns:repeat(3,minmax(0,1fr)); }
+@media (max-width:460px) {
+  :root { scroll-padding-top:150px; }
+  .navigation { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  .navigation > * { grid-column:span 2; }
+  .navigation > a:nth-last-child(-n+2) { grid-column:span 3; }
 }
 @media (max-width:360px) {
   .navigation a,.navigation .nav-toggle { font-size:.78rem; gap:4px; }
