@@ -53,10 +53,12 @@ function getRankings() {
   }
   const marginDirection = marginDirections[state.category];
   const report = marginDirection ? state.data?.margin
-    : state.category === 'trust' ? state.data?.trust ?? state.data?.flow : state.data?.flow;
+    : state.category === 'trust' ? state.data?.trust : state.data?.flow;
   const waitingForPrices = state.unit === 'amount' && !marginDirection
     && report?.rows.some(row => row[state.category])
-    && !report.rows.some(row => row[state.category] && Number.isFinite(row[state.category + 'Amount']));
+    && (selectedVenues().some(venue => state.data.coverage?.[venue]?.[state.category] === report.date &&
+        state.data.coverage[venue][state.category + 'PricesMissing']) ||
+      !report.rows.some(row => row[state.category] && Number.isFinite(row[state.category + 'Amount'])));
   const amount = state.unit === 'amount' && !waitingForPrices;
   const rows = [];
   for (const item of report?.rows ?? []) {
@@ -291,7 +293,56 @@ let lastQuery = '';
 let loading;
 let checkingOnEntry = false;
 let lastAutoCheck = 0;
-const pendingMessage = '目前顯示最近已公布的排行。頁面會自動補查。';
+const selectedVenues = () => state.market === 'all' ? ['listed','otc'] : [state.market];
+const onFlowBoard = () => ['foreign','trust'].includes(state.category);
+let recovering = false;
+let nextRecovery = 0;
+let pendingMessage = '';
+
+function missingRankData() {
+  const {today,active} = marketUpdateWindow(15);
+  if (!active || !onFlowBoard() || !state.data?.coverage) return false;
+  return selectedVenues().some(venue => {
+    const info = state.data.coverage[venue];
+    return info.foreign !== today || info.trust !== today || info.roundedTrust ||
+      info.foreignPricesMissing || info.trustPricesMissing;
+  });
+}
+
+// One page-level request for both categories and both venues. Poll the saved dates
+// without re-scraping the exchanges or interrupting a new filter selection.
+async function recoverRankings() {
+  if (document.hidden || loading || recovering || Date.now() < nextRecovery || !missingRankData()) return;
+  recovering = true;
+  nextRecovery = Date.now() + checkInterval;
+  try {
+    const response = await fetchSite('/api/institutions/recover', {
+      method:'POST', cache:'no-store', signal:AbortSignal.timeout(18000),
+    });
+    const result = response.ok ? await response.json() : {};
+    if (result.sourceStatus === 'saved') {
+      if (!loading && !document.hidden && onFlowBoard()) await loadRanks('readback');
+      return;
+    }
+    if (['waiting','limit'].includes(result.sourceStatus)) return;
+    for (const delay of [12000,18000,30000,45000]) {
+      await new Promise(resolve => setTimeout(resolve, delay));
+      if (document.hidden || !missingRankData()) break;
+      if (loading) continue;
+      const statusResponse = await fetchSite('/api/institutions/status', {
+        cache:'no-store', signal:AbortSignal.timeout(8000),
+      });
+      if (!statusResponse.ok) continue;
+      const {coverage} = await statusResponse.json();
+      if (coverage && !loading && onFlowBoard() && !document.hidden &&
+          JSON.stringify(coverage) !== JSON.stringify(state.data?.coverage)) await loadRanks('readback');
+    }
+  } catch {
+    // The regular observer still rechecks pending reports. Never repeat an uncertain POST here.
+  } finally {
+    recovering = false;
+  }
+}
 
 function pendingInstitutionDate() {
   const {today, active} = marketUpdateWindow(marginDirections[state.category] || state.category === 'intersection' ? 16 : 15);
@@ -299,21 +350,31 @@ function pendingInstitutionDate() {
 }
 
 function showPendingStatus() {
-  if (state.data && pendingInstitutionDate()) {
+  const today = pendingInstitutionDate();
+  if (state.data && today) {
+    pendingMessage = '目前顯示最近已公布的排行。頁面會自動補查。';
+    if (onFlowBoard() && state.data.coverage) {
+      const venueStatus = selectedVenues().map(venue =>
+        names[venue] + (state.data.coverage[venue][state.category] === today ? '已更新' : '待更新'));
+      const basis = state.market === 'all' ? '目前顯示兩市最近共同交易日。' : '目前顯示最近已公布的排行。';
+      pendingMessage = venueStatus.join('、') + '。' + basis + '頁面會自動補查。';
+    }
     status.hidden = false;
     status.textContent = pendingMessage;
-  } else if (status.textContent === pendingMessage) {
+  } else if (pendingMessage && status.textContent === pendingMessage) {
     status.hidden = true;
+    pendingMessage = '';
   }
 }
 
 function checkPendingRankings() {
+  void recoverRankings();
   if (document.hidden || loading || !pendingInstitutionDate() || Date.now() - lastAutoCheck < checkInterval) return;
   loadRanks('watch');
 }
 
 async function fetchRanks(key, mode, signal) {
-  const query = mode === 'saved' ? key : key + '&refresh=' + (mode === 'manual' ? '1' : 'auto');
+  const query = mode === 'saved' || mode === 'readback' ? key : key + '&refresh=' + (mode === 'manual' ? '1' : 'auto');
   const response = await fetchSite('/api/institutions?' + query, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(42000)]),
   });
@@ -323,7 +384,7 @@ async function fetchRanks(key, mode, signal) {
 
 async function loadRanks(mode) {
   const manual = mode === 'manual';
-  const watching = mode === 'watch';
+  const watching = mode === 'watch' || mode === 'readback';
   const key = 'market=' + state.market + '&days=' + state.days + (state.category === 'intersection' ? '&view=intersection' : '');
   const saved = periodCache.get(key);
   loading?.abort();
@@ -340,7 +401,7 @@ async function loadRanks(mode) {
   }
   const request = new AbortController();
   loading = request;
-  if (mode !== 'saved') lastAutoCheck = Date.now();
+  if (mode !== 'saved' && mode !== 'readback') lastAutoCheck = Date.now();
   if (!watching) {
     refresh.disabled = true;
     status.hidden = false;
@@ -382,6 +443,7 @@ async function loadRanks(mode) {
       checkingOnEntry = false;
       refresh.disabled = false;
       if (mode === 'saved') checkPendingRankings();
+      else if (mode !== 'readback') void recoverRankings();
     }
   }
 }
@@ -397,5 +459,8 @@ window.addEventListener('pageshow', event => {
 });
 watchPageUpdates(() => {
   if (!loading) return loadRanks('watch');
-}, () => pendingInstitutionDate() ? checkInterval : 900000);
+}, () => pendingInstitutionDate() || missingRankData() ? checkInterval : 900000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) checkPendingRankings();
+});
 openRankings();
