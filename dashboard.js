@@ -10,6 +10,7 @@ const time = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', hour: '
 const localDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' });
 const marketOf = () => new URLSearchParams(location.search).get('market') === 'otc' ? 'otc' : 'listed';
 const state = { data: initial, range: 10, customRange: null, series: 'cash', institution: 'total', market: marketOf(), showAll: false, hover: null, error: false, loading: false, otcCashCheck: null, otcMarginCheck: null };
+let otcRecovery = null;
 const markets = {
   listed: { title: '上市', cash: 'cash', margin: 'margin' },
   otc: { title: '上櫃', cash: 'otcCash', margin: 'otcMargin' },
@@ -127,12 +128,14 @@ function paintMetrics() {
         const check = state.otcCashCheck?.date === localDate.format(now) ? state.otcCashCheck.status : null;
         const messages = {
           checking: '正在向櫃買中心查詢',
+          recovering: '正在自動補查今日上櫃法人金額，無需重複更新',
           pending: '櫃買中心尚無可核對的當日資料',
           unavailable: report ? '櫃買中心暫時無法查詢，保留已核對資料' : '櫃買中心暫時無法查詢',
         };
         const sourceStatus = publication === 'published' && check !== 'checking'
           ? null : check ?? (state.data.issues?.otcCash ? 'unavailable' : null);
-        const message = messages[sourceStatus];
+        const recovering = otcRecovery?.date === localDate.format(now) && date !== otcRecovery.date;
+        const message = messages[recovering ? 'recovering' : sourceStatus];
         if (message) note.textContent += ' · ' + message;
       }
       for (const category of ['foreign', 'trust', 'dealer']) signal($(category), report ? report[category] / 1e8 : null, 2);
@@ -488,6 +491,54 @@ chart.addEventListener('keydown', event => {
   drawChart();
 });
 
+// Poll only the saved stock totals. A slow TPEx response must not block TWSE or trigger repeated full queries.
+function recoverOtcCash() {
+  const now = new Date();
+  const date = localDate.format(now);
+  const start = Date.parse(date + 'T14:45:00+08:00');
+  const row = () => state.data.rows.find(item => item.date === date);
+  const missing = () => state.data.today === date && localDate.format(new Date()) === date &&
+    !row()?.otcCash && (row()?.cash || row()?.futures);
+  if (document.hidden || otcRecovery || now < start || now >= Date.parse(date + 'T22:00:00+08:00') || !missing()) return;
+  const delays = [10000, 15000, 25000, 40000, 60000];
+  const task = {date, timer:null};
+  otcRecovery = task;
+  paintMetrics();
+  const finish = () => {
+    clearTimeout(task.timer);
+    if (otcRecovery === task) otcRecovery = null;
+    paintMetrics();
+  };
+  async function check(method) {
+    if (document.hidden || !missing()) return finish();
+    let data;
+    try {
+      const response = await fetchSite('/api/market?scope=otc-cash', {
+        method, cache:'no-store', signal:AbortSignal.timeout(13000),
+      });
+      if (response.ok) data = await response.json();
+    } catch {
+      // A lost acknowledgement must not trigger another POST. Read the saved report instead.
+    }
+    if (!missing() || (data && data.date !== date)) return finish();
+    const report = data?.report;
+    if (report?.scope === 'stocks' && [report.foreign,report.trust,report.dealer,report.total].every(Number.isSafeInteger) &&
+        report.foreign + report.trust + report.dealer === report.total) {
+      const current = row();
+      current.otcCash = report;
+      if (data.verifiedAt) current.verifiedAt = {...current.verifiedAt, otcCash:data.verifiedAt};
+      state.otcCashCheck = null;
+      if (state.data.issues) state.data.issues.otcCash = false;
+      finish();
+      paintHistoryAndChart();
+      return;
+    }
+    if (!delays.length || (method === 'POST' && ['limit','waiting'].includes(data?.sourceStatus))) return finish();
+    task.timer = setTimeout(() => check('GET'), delays.shift());
+  }
+  void check('POST');
+}
+
 async function refresh(manual = false) {
   if (state.loading) return;
   state.loading = true;
@@ -507,8 +558,21 @@ async function refresh(manual = false) {
       for (const row of data.rows) rows.set(row.date, { ...rows.get(row.date), ...row });
       data.rows = [...rows.values()].filter(row => row.date >= data.rows[0].date).sort((a, b) => a.date.localeCompare(b.date));
     }
+    // A dashboard fetch started before the independent readback may finish after it.
+    const current = data.rows.find(row => row.date === data.today);
+    const prior = state.data.rows.find(row => row.date === data.today);
+    if (prior?.otcCash?.scope === 'stocks' && (!current?.otcCash ||
+        (prior.otcCash.block && !current.otcCash.block) ||
+        (prior.otcCash.block === current.otcCash.block &&
+         (prior.verifiedAt?.otcCash ?? '') > (current.verifiedAt?.otcCash ?? '')))) {
+      const target = current ?? {date:data.today};
+      target.otcCash = prior.otcCash;
+      target.verifiedAt = {...target.verifiedAt, otcCash:prior.verifiedAt?.otcCash};
+      if (!current) data.rows.push(target);
+    }
     state.data = data;
     state.error = false;
+    recoverOtcCash();
     if (manualOtc) {
       const today = data.rows.find(row => row.date === data.today);
       const status = data.issues?.otcCash ? 'unavailable' : today?.otcCash ? null : 'pending';
@@ -582,7 +646,10 @@ function scheduleCashStatus() {
 
 scheduleCashStatus();
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) paintMetrics();
+  if (!document.hidden) {
+    paintMetrics();
+    recoverOtcCash();
+  }
 });
 watchPageUpdates(async () => {
   await refresh();
